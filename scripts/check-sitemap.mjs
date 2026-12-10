@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * CREA-3 — sitemap health check.
+ * CREA-3 sitemap health check.
  *
  * Fetches every URL the live sitemap advertises (sitemap-index.xml, then the
  * child sitemaps) and reports, per URL: HTTP status after following
@@ -15,13 +15,16 @@
  *   node scripts/check-sitemap.mjs [base-url]
  *
  * Defaults to the production site. The sitemap lists absolute production
- * URLs, so pointing the script at a preview server rewrites each advertised
+ * URLs, so pointing the script at a local server rewrites each advertised
  * URL onto that base before fetching it (canonicals still compare against
- * the advertised URL, which is what a build embeds):
- *   npm run build && npm run preview &
- *   node scripts/check-sitemap.mjs http://localhost:4321
+ * the advertised URL, which is what a build embeds). @astrojs/vercel blocks
+ * `npm run preview`, so serve the static build directly:
+ *   npm run build
+ *   (cd dist/client && python3 -m http.server 4322 &)
+ *   node scripts/check-sitemap.mjs http://localhost:4322
  *
- * Exits 1 if any URL is unhealthy, so it can gate a deploy.
+ * Exits 1 if any URL is unhealthy (or none were found), so it can gate a
+ * deploy.
  */
 
 const DEFAULT_BASE = 'https://creativebandit.studio';
@@ -51,25 +54,21 @@ async function fetchText(url) {
 async function collectSitemapUrls(base) {
   const indexUrl = new URL('sitemap-index.xml', base).href;
   const indexXml = await fetchText(indexUrl);
-  let urls = _locs(indexXml);
 
-  if (urls.length > 0) {
+  if (/<sitemapindex/i.test(indexXml)) {
     // sitemap-index.xml: each loc is a child sitemap. The locs are absolute
-    // production URLs, so rewrite them onto the base being checked, the same
-    // as the page URLs below.
+    // production URLs, so rewrite them onto the base being checked, the
+    // same as the page URLs below.
     const childUrls = [];
-    for (const child of urls) {
+    for (const child of _locs(indexXml)) {
       const childAt = new URL(new URL(child).pathname, base).href;
       childUrls.push(..._locs(await fetchText(childAt)));
     }
     return childUrls;
   }
 
-  // A bare urlset at sitemap-index.xml (unusual, but astro preview serves
-  // sitemap-index.xml that points at sitemap-0.xml, which we just handled).
-  // Fall back to sitemap-0.xml.
-  const fallbackXml = await fetchText(new URL('sitemap-0.xml', base).href);
-  return _locs(fallbackXml);
+  // Not an index: treat the document as a bare urlset and take its own locs.
+  return _locs(indexXml);
 }
 
 /**
@@ -170,6 +169,14 @@ async function main() {
   const urls = await collectSitemapUrls(base);
   console.log(`Sitemap index: ${new URL('sitemap-index.xml', base).href}`);
   console.log(`URLs advertised: ${urls.length}\n`);
+
+  // A sitemap that advertises nothing is a failure, not a clean pass: the
+  // point of the script is the URLs, and "0/0 healthy" would silently let a
+  // broken build through as a deploy gate.
+  if (urls.length === 0) {
+    console.error('No URLs found in the sitemap.');
+    process.exit(1);
+  }
 
   const results = await runPool(urls, (url) => checkUrl(url, base));
 

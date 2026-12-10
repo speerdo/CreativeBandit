@@ -112,28 +112,6 @@ const reelSchema: SchemaNode[] = [
       })),
     },
   },
-  /*
-   * Page-level Article node. Ahrefs lists this page under "Article page
-   * missing Article schema" (crawl of 2026-12-03) and our own scanner's
-   * ENTITY_TYPES set reads a bare CollectionPage as boilerplate. The dates
-   * are the page's own repo history, not the clips' upload dates: the reel
-   * page shipped 2026-08-24 (e14984c) and its content last changed
-   * 2026-11-03 (2125850). The clips above stay undated for the reason given
-   * before the schema.
-   */
-  {
-    '@type': 'Article',
-    headline: 'Motion Design',
-    description:
-      'Motion design work by Katlyn at Creative Bandit: explainers, how-to videos, and social spots.',
-    url: pageUrl,
-    mainEntityOfPage: pageUrl,
-    datePublished: '2026-08-24',
-    dateModified: '2026-11-03',
-    image: `${SITE}/og-image.png`,
-    author: { '@id': ORG_ID },
-    publisher: { '@id': ORG_ID },
-  },
 ];
 ---
 
@@ -151,12 +129,6 @@ const reelSchema: SchemaNode[] = [
           Explainers, how-to videos and social spots. Concept through animation, cut to whatever
           shape the placement needed.
         </p>
-        <!-- Machine-readable byline matching the Article node in the schema
-             above. -->
-        <p class="text-sm text-paper-mute mt-4">
-          Published <time datetime="2026-08-24">August 24, 2026</time>
-          <span> • Updated <time datetime="2026-11-03">November 3, 2026</time></span>
-        </p>
       </div>
     </div>
   </section>
@@ -165,7 +137,7 @@ const reelSchema: SchemaNode[] = [
     <div class="container mx-auto">
       <div class="mx-auto max-w-4xl space-y-24">
         {projects.map((project, index) => (
-          <article class="cb-reel">
+          <section class="cb-reel">
             <header class="mb-6">
               <p class="label-tech mb-3">
                 {String(index + 1).padStart(2, '0')}: {project.client}
@@ -203,7 +175,7 @@ const reelSchema: SchemaNode[] = [
                 Your browser cannot play this video.
               </video>
             </div>
-          </article>
+          </section>
         ))}
       </div>
     </div>

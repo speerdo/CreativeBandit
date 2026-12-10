@@ -182,8 +182,8 @@ export interface CaseStudyInput {
   about: string;
   /** ISO date the case study page shipped. Sourced in caseStudies.ts. */
   datePublished: string;
-  /** ISO date of the last content change to this study. */
-  dateModified: string;
+  /** ISO date of the last substantive content change, or unset when none. */
+  dateModified?: string;
 }
 
 /**
@@ -192,8 +192,10 @@ export interface CaseStudyInput {
  * and our own scanner's ENTITY_TYPES set counts a bare CreativeWork as
  * boilerplate, because Article is the type that carries datePublished and
  * dateModified. The dates are sourced from the repo history in
- * caseStudies.ts, never invented. `author` and `publisher` point at the
- * shared Organization node by @id rather than repeating it.
+ * caseStudies.ts, never invented, and dateModified is emitted only when a
+ * study has substantively changed, the same rule article() applies.
+ * `author` and `publisher` point at the shared Organization node by @id
+ * rather than repeating it.
  */
 export function caseStudy({
   name,
@@ -212,7 +214,7 @@ export function caseStudy({
     url,
     mainEntityOfPage: url,
     datePublished,
-    dateModified,
+    ...(dateModified ? { dateModified } : {}),
     image: new URL(image, SITE).href,
     author: { '@id': ORG_ID },
     publisher: { '@id': ORG_ID },

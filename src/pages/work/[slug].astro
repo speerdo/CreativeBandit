@@ -69,12 +69,15 @@ const reading = postsForCaseStudy(study.slug);
           <p class="label-tech mb-6">{study.categoryName}</p>
           <h1 class="mb-6">{study.title}</h1>
           <p class="text-xl text-paper-mute mb-4">{study.summary}</p>
-          <!-- Machine-readable byline: Ahrefs flags these pages when the only
-               dates are invisible to crawlers. The same dates feed the
-               Article JSON-LD above. -->
+          {/*
+            Machine-readable byline: Ahrefs flags these pages when the only
+            dates are invisible to crawlers. The same dates feed the Article
+            JSON-LD above, and an Updated line appears only when a study has
+            a dateModified.
+          */}
           <p class="text-sm text-paper-mute mb-8">
             Published <time datetime={study.datePublished}>{formatDate(study.datePublished)}</time>
-            {study.dateModified !== study.datePublished && (
+            {study.dateModified && (
               <span> • Updated <time datetime={study.dateModified}>{formatDate(study.dateModified)}</time></span>
             )}
           </p>
