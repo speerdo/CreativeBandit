@@ -24,6 +24,16 @@ const more = [1, 2, 3].map((n) => caseStudies[(index + n) % caseStudies.length]!
 
 const pageUrl = `${SITE}/work/${study.slug}/`;
 
+// Long-form US date for the visible byline. UTC so it matches the ISO date
+// regardless of the build machine's timezone, same as BlogPost.astro.
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', {
+    timeZone: 'UTC',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
 // Posts that write about this project. Besides being the obvious next read,
 // these links are most of what keeps the blog from being orphaned: Ahrefs
 // found /blog and every post with no incoming internal links (2026-11-05).
@@ -41,6 +51,8 @@ const reading = postsForCaseStudy(study.slug);
       url: pageUrl,
       image: study.image,
       about: study.about,
+      datePublished: study.datePublished,
+      dateModified: study.dateModified,
     }),
     breadcrumbs([
       { name: 'Home', url: `${SITE}/` },
@@ -56,7 +68,19 @@ const reading = postsForCaseStudy(study.slug);
         <div>
           <p class="label-tech mb-6">{study.categoryName}</p>
           <h1 class="mb-6">{study.title}</h1>
-          <p class="text-xl text-paper-mute mb-8">{study.summary}</p>
+          <p class="text-xl text-paper-mute mb-4">{study.summary}</p>
+          {/*
+            Machine-readable byline: Ahrefs flags these pages when the only
+            dates are invisible to crawlers. The same dates feed the Article
+            JSON-LD above, and an Updated line appears only when a study has
+            a dateModified.
+          */}
+          <p class="text-sm text-paper-mute mb-8">
+            Published <time datetime={study.datePublished}>{formatDate(study.datePublished)}</time>
+            {study.dateModified && (
+              <span> • Updated <time datetime={study.dateModified}>{formatDate(study.dateModified)}</time></span>
+            )}
+          </p>
           <a href={study.url} target="_blank" rel="noopener" class="btn-primary">Visit the site</a>
         </div>
         <div class="crop-marks">

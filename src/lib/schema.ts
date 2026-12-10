@@ -139,6 +139,12 @@ export interface ArticleInput {
   url: string;
   /** ISO date. */
   datePublished: string;
+  /**
+   * ISO date of the last substantive content change. Omitted when the piece
+   * has not been changed since publication, rather than parroting
+   * datePublished: a made-up freshness date is worse than none.
+   */
+  dateModified?: string;
   author: string;
   image?: string;
 }
@@ -148,6 +154,7 @@ export function article({
   description,
   url,
   datePublished,
+  dateModified,
   author,
   image,
 }: ArticleInput): SchemaNode {
@@ -158,6 +165,7 @@ export function article({
     url,
     mainEntityOfPage: url,
     datePublished,
+    ...(dateModified ? { dateModified } : {}),
     author: { '@type': 'Person', name: author },
     publisher: { '@id': ORG_ID },
     ...(image ? { image: new URL(image, SITE).href } : {}),
@@ -172,20 +180,44 @@ export interface CaseStudyInput {
   image: string;
   /** What the project is about, in a few words. */
   about: string;
+  /** ISO date the case study page shipped. Sourced in caseStudies.ts. */
+  datePublished: string;
+  /** ISO date of the last substantive content change, or unset when none. */
+  dateModified?: string;
 }
 
 /**
- * CreativeWork node for a case study page. `creator` points at the shared
- * Organization node by @id rather than repeating it.
+ * Article node for a case study page, not a bare CreativeWork. Ahrefs flags
+ * these pages as "Article page missing Article schema" (crawl of 2026-12-03)
+ * and our own scanner's ENTITY_TYPES set counts a bare CreativeWork as
+ * boilerplate, because Article is the type that carries datePublished and
+ * dateModified. The dates are sourced from the repo history in
+ * caseStudies.ts, never invented, and dateModified is emitted only when a
+ * study has substantively changed, the same rule article() applies.
+ * `author` and `publisher` point at the shared Organization node by @id
+ * rather than repeating it.
  */
-export function caseStudy({ name, description, url, image, about }: CaseStudyInput): SchemaNode {
+export function caseStudy({
+  name,
+  description,
+  url,
+  image,
+  about,
+  datePublished,
+  dateModified,
+}: CaseStudyInput): SchemaNode {
   return {
-    '@type': 'CreativeWork',
+    '@type': 'Article',
+    headline: name,
     name,
     description,
     url,
+    mainEntityOfPage: url,
+    datePublished,
+    ...(dateModified ? { dateModified } : {}),
     image: new URL(image, SITE).href,
-    creator: { '@id': ORG_ID },
+    author: { '@id': ORG_ID },
+    publisher: { '@id': ORG_ID },
     about: { '@type': 'Thing', name: about },
   };
 }

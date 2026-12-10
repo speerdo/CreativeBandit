@@ -65,4 +65,18 @@ describe('caseStudies', () => {
       expect(c.stack.length, c.slug).toBeGreaterThan(0);
     }
   });
+
+  // Ahrefs flagged all seven as "Article page missing machine-readable
+  // dates" (crawl of 2026-12-03). The dates are sourced from the repo
+  // history in caseStudies.ts; this keeps them ISO so the Article JSON-LD
+  // and the visible byline stay honest. dateModified stays unset until a
+  // study's body copy substantively changes (metadata tweaks do not count,
+  // the same rule BlogPost.astro applies to seoTitle edits).
+  it('has ISO publish dates and no dateModified yet', () => {
+    const iso = /^\d{4}-\d{2}-\d{2}$/;
+    for (const c of caseStudies) {
+      expect(c.datePublished, c.slug).toMatch(iso);
+      expect(c.dateModified, c.slug).toBeUndefined();
+    }
+  });
 });

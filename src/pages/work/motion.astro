@@ -137,7 +137,7 @@ const reelSchema: SchemaNode[] = [
     <div class="container mx-auto">
       <div class="mx-auto max-w-4xl space-y-24">
         {projects.map((project, index) => (
-          <article class="cb-reel">
+          <section class="cb-reel">
             <header class="mb-6">
               <p class="label-tech mb-3">
                 {String(index + 1).padStart(2, '0')}: {project.client}
@@ -175,7 +175,7 @@ const reelSchema: SchemaNode[] = [
                 Your browser cannot play this video.
               </video>
             </div>
-          </article>
+          </section>
         ))}
       </div>
     </div>
