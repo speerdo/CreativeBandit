@@ -15,6 +15,12 @@ export interface PostFrontmatter {
   seoTitle?: string;
   description: string;
   date: string;
+  /**
+   * ISO date of the last substantive content change. Omitted entirely when
+   * the post has not been changed since publication; a fabricated
+   * dateModified is worse than none.
+   */
+  updated?: string;
   category: string;
   image?: string;
   author: string;

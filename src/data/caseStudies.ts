@@ -52,6 +52,18 @@ export interface CaseStudy {
   metaDescription: string;
   /** For the CreativeWork `about` field. */
   about: string;
+  /**
+   * ISO dates for the Article JSON-LD and the visible byline, sourced from
+   * the repo history rather than guessed: datePublished is the day the case
+   * study page shipped (2125850, 2026-11-03) and dateModified is the day its
+   * content last changed. Only HomeWaterPure and RecycleOldTech changed
+   * after shipping (meta titles shortened in ad17a3a, 2026-11-05); the other
+   * five were touched by afca3cf on their publish day itself, so their
+   * dateModified equals their datePublished. caseStudies.test.ts checks the
+   * format and ordering.
+   */
+  datePublished: string;
+  dateModified: string;
 }
 
 export const caseStudies: CaseStudy[] = [
@@ -96,6 +108,9 @@ export const caseStudies: CaseStudy[] = [
     metaDescription:
       'How we built HomeWaterPure, a softener and filter guide on Astro and Neon Postgres where every product cites its spec source and the calculator shows its work.',
     about: 'A data-first guide to home water softeners and filters',
+    // Changed after publish: meta title shortened in ad17a3a (2026-11-05).
+    datePublished: '2026-11-03',
+    dateModified: '2026-11-05',
   },
   {
     slug: 'invoice-for-trades',
@@ -134,6 +149,8 @@ export const caseStudies: CaseStudy[] = [
     metaDescription:
       'How we built Invoice for Trades, a free invoice generator on Astro and Svelte 5 with browser-side PDFs, 27 trade landing pages, no signup and no watermark.',
     about: 'A free, no-signup invoice generator for tradespeople',
+    datePublished: '2026-11-03',
+    dateModified: '2026-11-03',
   },
   {
     slug: 'recycleoldtech',
@@ -181,6 +198,9 @@ export const caseStudies: CaseStudy[] = [
     metaDescription:
       'How we built RecycleOldTech.com, a US electronics recycling directory on Astro and Supabase with 85 top-ten rankings and 10,000+ monthly visitors.',
     about: 'A directory of certified electronics recycling centers in the United States',
+    // Changed after publish: meta title shortened in ad17a3a (2026-11-05).
+    datePublished: '2026-11-03',
+    dateModified: '2026-11-05',
   },
   {
     slug: 'ebikelocal',
@@ -217,6 +237,8 @@ export const caseStudies: CaseStudy[] = [
     metaDescription:
       'How we built eBikeLocal on Astro and Neon Postgres, an e-bike shop directory that merges brand dealer locators and Google Places data to show what shops carry.',
     about: 'A directory of e-bike shops and brands across the United States',
+    datePublished: '2026-11-03',
+    dateModified: '2026-11-03',
   },
   {
     slug: 'downtowndry',
@@ -255,6 +277,9 @@ export const caseStudies: CaseStudy[] = [
     metaDescription:
       'How we built DowntownDry, an alcohol-free venue directory whose pipeline checks each listing with Google Places, Google Search and Gemini before it goes live.',
     about: 'A directory of alcohol-free bars and venues',
+    // Claims softened in afca3cf, same day the page shipped.
+    datePublished: '2026-11-03',
+    dateModified: '2026-11-03',
   },
   {
     slug: 'yield-to-freedom',
@@ -295,6 +320,8 @@ export const caseStudies: CaseStudy[] = [
     metaDescription:
       'How we built Yield to Freedom on Astro and Neon Postgres, an income ETF research site that grades funds A to D from data that syncs and regrades by schedule.',
     about: 'An income ETF research and grading platform',
+    datePublished: '2026-11-03',
+    dateModified: '2026-11-03',
   },
   {
     slug: 'home-power-ready',
@@ -332,6 +359,9 @@ export const caseStudies: CaseStudy[] = [
     metaDescription:
       'How we built Home Power Ready on Astro 7 and Neon Postgres, a standby generator and battery backup directory with sizing and cost calculators as small islands.',
     about: 'A directory of standby generators, battery backup and installers',
+    // Claims softened in afca3cf, same day the page shipped.
+    datePublished: '2026-11-03',
+    dateModified: '2026-11-03',
   },
 ];
 

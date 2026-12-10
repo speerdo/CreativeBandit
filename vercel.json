@@ -1,5 +1,42 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/blog/design-systems-guide",
+      "destination": "/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/design-systems-guide/",
+      "destination": "/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/getting-started-with-ai",
+      "destination": "/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/getting-started-with-ai/",
+      "destination": "/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/web-development-trends-2024",
+      "destination": "/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/blog/web-development-trends-2024/",
+      "destination": "/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/sitemap-index.xml",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

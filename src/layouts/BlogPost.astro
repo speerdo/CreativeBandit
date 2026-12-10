@@ -12,6 +12,8 @@ const schema = [
     description: frontmatter.description,
     url: Astro.url.href,
     datePublished: frontmatter.date,
+    // Only set when the post genuinely changed; article() omits it otherwise.
+    dateModified: frontmatter.updated,
     author: frontmatter.author,
     image: frontmatter.image,
   }),
@@ -43,6 +45,22 @@ const schema = [
               day: 'numeric'
             })}
           </time>
+          {frontmatter.updated && (
+            <>
+              <span>•</span>
+              <span>
+                Updated{' '}
+                <time datetime={frontmatter.updated}>
+                  {new Date(frontmatter.updated).toLocaleDateString('en-US', {
+                    timeZone: 'UTC',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                  })}
+                </time>
+              </span>
+            </>
+          )}
           <span>•</span>
           <span>{frontmatter.readingTime} min read</span>
         </div>
