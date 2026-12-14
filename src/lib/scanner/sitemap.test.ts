@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractLocs } from './sitemap';
+import { extractLocs, MAX_SAMPLE_PAGES, sampleUrls, type SampledSitemap } from './sitemap';
 
 /*
  * Regression tests for the CDATA bug.
@@ -56,5 +56,73 @@ describe('extractLocs', () => {
 
   it('returns nothing for a document with no loc tags', () => {
     expect(extractLocs('<html><body>not a sitemap</body></html>')).toEqual([]);
+  });
+});
+
+/*
+ * CREA-8. recycleoldtech.com's sitemap lists its homepage as
+ * "https://www.recycleoldtech.com" - no trailing slash - while the sample
+ * starts from "https://www.recycleoldtech.com/". Compared as strings they
+ * differ, so the homepage was fetched twice and the metadata check reported
+ * the page as a duplicate of itself.
+ */
+describe('sampleUrls', () => {
+  const ORIGIN = 'https://www.recycleoldtech.com';
+
+  function sitemapOf(...urls: string[]): SampledSitemap {
+    return { urls, source: 'sitemap', sourceUrl: `${ORIGIN}/sitemap_index.xml`, sitemapMissing: false };
+  }
+
+  it('samples the homepage once when the sitemap lists it without a trailing slash', () => {
+    const urls = sampleUrls(
+      sitemapOf('https://www.recycleoldtech.com', 'https://www.recycleoldtech.com/about/', 'https://www.recycleoldtech.com/contact/'),
+      '',
+      ORIGIN
+    );
+    expect(urls).toEqual([`${ORIGIN}/`, `${ORIGIN}/about/`, `${ORIGIN}/contact/`]);
+    expect(urls.filter((u) => u === `${ORIGIN}/`)).toHaveLength(1);
+  });
+
+  it('keeps the homepage first and distinct pages after it', () => {
+    const urls = sampleUrls(
+      sitemapOf('https://www.recycleoldtech.com/about/', 'https://www.recycleoldtech.com', 'https://www.recycleoldtech.com/about/'),
+      '',
+      ORIGIN
+    );
+    expect(urls).toEqual([`${ORIGIN}/`, `${ORIGIN}/about/`]);
+  });
+
+  it('drops the fragment before de-duping', () => {
+    const urls = sampleUrls(
+      sitemapOf(`${ORIGIN}/#top`, `${ORIGIN}/about/#top`, `${ORIGIN}/about`, `${ORIGIN}/about/`),
+      '',
+      ORIGIN
+    );
+    expect(urls).toEqual([`${ORIGIN}/`, `${ORIGIN}/about/`, `${ORIGIN}/about`]);
+  });
+
+  it('follows the host the precheck resolved over the sitemap spelling', () => {
+    const urls = sampleUrls(
+      sitemapOf('https://recycleoldtech.com', 'https://recycleoldtech.com/about/', 'https://other.example/'),
+      '',
+      ORIGIN
+    );
+    expect(urls).toEqual([`${ORIGIN}/`, `${ORIGIN}/about/`]);
+  });
+
+  it('still de-dupes links found by the no-sitemap crawl', () => {
+    const html = `<a href="/">Home</a><a href="/about">About</a><a href="/about/">About</a><a href="/about#team">Team</a>`;
+    const urls = sampleUrls({ urls: [], source: 'none', sitemapMissing: true }, html, ORIGIN);
+    expect(urls).toEqual([`${ORIGIN}/`, `${ORIGIN}/about`, `${ORIGIN}/about/`]);
+  });
+
+  it('does not exceed the sample budget while de-duping', () => {
+    // 40 distinct pages (the first is the bare homepage), with a repeat of
+    // the bare homepage slipped in after every third one.
+    const pages = Array.from({ length: 40 }, (_, i) => (i === 0 ? 'https://www.recycleoldtech.com' : `https://www.recycleoldtech.com/p${i}/`));
+    const pool = pages.flatMap((url, i) => (i % 3 === 0 ? [url, 'https://www.recycleoldtech.com'] : [url]));
+    const urls = sampleUrls(sitemapOf(...pool), '', ORIGIN);
+    expect(urls).toHaveLength(MAX_SAMPLE_PAGES);
+    expect(new Set(urls).size).toBe(MAX_SAMPLE_PAGES);
   });
 });

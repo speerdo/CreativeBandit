@@ -14,6 +14,7 @@ import {
 import type { PlatformFingerprint } from './platform';
 import type { SchemaCheckResult } from './checkSchema';
 import type { Finding } from './types';
+import { normalizePageUrl } from './url';
 
 /*
  * Check 5 — metadata quality and uniqueness, folding in §3.8 image
@@ -124,11 +125,21 @@ export interface TitleCluster {
  * 24 nodes, so O(n²) is irrelevant - and union on any pair scoring ≥ 0.7,
  * which is the boundary between "different pages, same template" and
  * "different pages, same site" on real WordPress titles.
+ *
+ * Pages are collapsed to one entry per canonical URL first, so a page the
+ * sample holds twice (a sitemap homepage with and without its slash, a
+ * redirect between www and the bare domain) cannot form a cluster with
+ * itself or be counted twice in one.
  */
-export function clusterTitles(pages: { url: string; title: string }[]): TitleCluster[] {
+export function clusterTitles(pages: { url: string; title: string }[], origin?: string): TitleCluster[] {
   const clusters: TitleCluster[] = [];
+  const seen = new Set<string>();
 
   for (const page of pages) {
+    const pageKey = normalizePageUrl(page.url, origin) ?? page.url;
+    if (seen.has(pageKey)) continue;
+    seen.add(pageKey);
+
     let placed = false;
     for (const cluster of clusters) {
       // Join if similar to the representative; clusters with a single
@@ -321,7 +332,10 @@ export function checkMetadata(pages: SafeResponse[], ctx: MetadataContext): Find
   // --- uniqueness clustering (§3.5) ----------------------------------------
 
   const titled = profiles.filter((p): p is PageMeta & { title: string } => !!p.title);
-  const clusters = clusterTitles(titled.map((p) => ({ url: p.url, title: p.title })));
+  const clusters = clusterTitles(
+    titled.map((p) => ({ url: p.url, title: p.title })),
+    ctx.origin
+  );
   if (clusters.length > 0) {
     const largest = clusters[0];
     const total = clusters.reduce((sum, c) => sum + c.size, 0);
