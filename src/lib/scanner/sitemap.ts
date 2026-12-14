@@ -2,6 +2,7 @@ import { safeFetch, type SafeResponse } from './safeFetch';
 import type { ParsedRobots } from './robots';
 import type { PlatformFingerprint } from './platform';
 import { sitemapCandidates } from './platform';
+import { normalizePageUrl } from './url';
 
 /*
  * Sitemap discovery, sampling, and the shared page fetcher.
@@ -140,14 +141,16 @@ export function extractLocs(xml: string): string[] {
   return locs;
 }
 
-/** A sitemap is only useful if it points at the site we are scanning. */
+/**
+ * A sitemap is only useful if it points at the site we are scanning. Kept
+ * URLs come back in canonical form (see url.ts), with www vs. bare domain
+ * following the host the precheck resolved, so a sitemap written for the
+ * other spelling still contributes its pages.
+ */
 function filterSameOrigin(urls: string[], origin: string): string[] {
-  return urls.filter((url) => {
-    try {
-      return new URL(url).origin === origin;
-    } catch {
-      return false;
-    }
+  return urls.flatMap((url) => {
+    const normalized = normalizePageUrl(url, origin);
+    return normalized ? [normalized] : [];
   });
 }
 
@@ -174,9 +177,15 @@ export function sampleUrls(sitemap: SampledSitemap, homepageHtml: string, origin
     pool = extractInternalLinks(homepageHtml, origin);
   }
 
+  /*
+   * De-dupe on the canonical form, not the string. A sitemap that lists its
+   * homepage without the slash used to add it a second time next to the one
+   * above, and the page then reported itself as a duplicate.
+   */
   for (const url of pool) {
     if (chosen.length >= MAX_SAMPLE_PAGES) break;
-    if (!chosen.includes(url)) chosen.push(url);
+    const normalized = normalizePageUrl(url, origin);
+    if (normalized && !chosen.includes(normalized)) chosen.push(normalized);
   }
 
   return chosen;
@@ -195,8 +204,8 @@ function extractInternalLinks(html: string, origin: string): string[] {
       // Skip files, feeds, and admin paths - they are not pages.
       if (/\.(jpg|jpeg|png|gif|webp|svg|pdf|zip|css|js|xml|json)$/i.test(url.pathname)) continue;
       if (url.pathname.startsWith('/wp-admin') || url.pathname.startsWith('/feed')) continue;
-      const normalised = url.href.replace(/\/$/, '/') ;
-      if (!links.includes(normalised)) links.push(normalised);
+      const normalized = normalizePageUrl(url.href, origin);
+      if (normalized && !links.includes(normalized)) links.push(normalized);
     } catch {
       continue;
     }

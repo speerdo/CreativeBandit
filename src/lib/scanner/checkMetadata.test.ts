@@ -79,6 +79,61 @@ describe('clusterTitles', () => {
     ]);
     expect(clusters).toHaveLength(0);
   });
+
+  /*
+   * CREA-8. recycleoldtech.com's sitemap lists its homepage without the
+   * trailing slash; the sample already started from the slashed form, so the
+   * page was held twice and reported as a duplicate of itself: a gap at
+   * weight 85 on a site that had done nothing wrong.
+   */
+  it('does not cluster a page with itself, however its URL is spelled', () => {
+    const origin = 'https://www.recycleoldtech.com';
+    const pages = [
+      { url: 'https://www.recycleoldtech.com/', title: 'Recycle Old Tech | Electronics Recycling' },
+      { url: 'https://www.recycleoldtech.com', title: 'Recycle Old Tech | Electronics Recycling' },
+      { url: 'https://WWW.RECYCLEOLDTECH.COM/#top', title: 'Recycle Old Tech | Electronics Recycling' },
+      { url: 'https://recycleoldtech.com/', title: 'Recycle Old Tech | Electronics Recycling' },
+    ];
+    expect(clusterTitles(pages, origin)).toHaveLength(0);
+  });
+
+  it('counts a page held twice once inside a real cluster', () => {
+    const pages = [
+      { url: 'https://example.com/', title: 'Web Design Services - Denver | Acme Agency' },
+      { url: 'https://example.com', title: 'Web Design Services - Denver | Acme Agency' },
+      { url: 'https://example.com/chicago/', title: 'Web Design Services - Chicago | Acme Agency' },
+    ];
+    const clusters = clusterTitles(pages, 'https://example.com');
+    expect(clusters).toHaveLength(1);
+    expect(clusters[0].size).toBe(2);
+    expect(clusters[0].urls).toEqual(['https://example.com/', 'https://example.com/chicago/']);
+  });
+});
+
+describe('metadata near-duplicates with a duplicated homepage', () => {
+  const body = (title: string) =>
+    `<html><head><title>${title}</title><meta name="description" content="${title} explained in a sentence long enough to count"></head><body><h1>${title}</h1></body></html>`;
+
+  it('reports no near-duplicate finding when the homepage is only sampled once', () => {
+    const findings = checkMetadata([page(HOME_URL, body('Acme Agency | Web Design'))], {
+      schema: { findings: [], orgName: null, orgUrls: [] },
+      platform: { label: 'WordPress', seoHome: 'Yoast', pageBuilder: null } as never,
+      origin: 'https://example.com',
+    });
+    expect(findings.map((f) => f.id)).not.toContain('metadata-near-duplicates');
+  });
+
+  it('reports no near-duplicate finding when the homepage reaches the check twice', () => {
+    const findings = checkMetadata(
+      [page('https://example.com/', body('Acme Agency | Web Design')), page('https://example.com', body('Acme Agency | Web Design'))],
+      {
+        schema: { findings: [], orgName: null, orgUrls: [] },
+        platform: { label: 'WordPress', seoHome: 'Yoast', pageBuilder: null } as never,
+        origin: 'https://example.com',
+      }
+    );
+    expect(findings.map((f) => f.id)).not.toContain('metadata-near-duplicates');
+  });
 });
 
 const WP_BOILERPLATE = `<script type="application/ld+json">{
