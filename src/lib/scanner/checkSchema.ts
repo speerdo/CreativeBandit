@@ -32,9 +32,11 @@ export const BOILERPLATE_TYPES = new Set([
 
 /** schema.org LocalBusiness subtypes, lowercased. */
 export const LOCAL_BUSINESS_SUBTYPES = new Set([
+  'accountingservice',
   'animalshelter',
   'archiveorganization',
   'artgallery',
+  'attorney',
   'autobodyshop',
   'autodealer',
   'autopartsstore',
@@ -44,11 +46,13 @@ export const LOCAL_BUSINESS_SUBTYPES = new Set([
   'bankorcreditunion',
   'barorpub',
   'beautysalon',
+  'bedandbreakfast',
   'bikestore',
   'bookstore',
   'bowlingalley',
   'brewery',
   'cafeorcoffeeshop',
+  'campground',
   'casino',
   'childcare',
   'clothingstore',
@@ -60,7 +64,6 @@ export const LOCAL_BUSINESS_SUBTYPES = new Set([
   'departmentstore',
   'distillery',
   'drycleaningorlaundry',
-  'educationalorganization',
   'electrician',
   'electronicsstore',
   'emergencyservice',
@@ -73,6 +76,7 @@ export const LOCAL_BUSINESS_SUBTYPES = new Set([
   'foodestablishment',
   'furniturestore',
   'gardenshop',
+  'gasstation',
   'generalcontractor',
   'golfcourse',
   'governmentoffice',
@@ -89,6 +93,7 @@ export const LOCAL_BUSINESS_SUBTYPES = new Set([
   'hotel',
   'hvacbusiness',
   'icecreamshop',
+  'insuranceagency',
   'jewelrystore',
   'legalservice',
   'library',
@@ -104,6 +109,7 @@ export const LOCAL_BUSINESS_SUBTYPES = new Set([
   'movingcompany',
   'musicstore',
   'nailsalon',
+  'nightclub',
   'notary',
   'officeequipmentstore',
   'optometrist',
@@ -113,6 +119,7 @@ export const LOCAL_BUSINESS_SUBTYPES = new Set([
   'pharmacy',
   'physician',
   'plumber',
+  'postoffice',
   'professionalservice',
   'publictoilet',
   'radiostation',
@@ -126,6 +133,7 @@ export const LOCAL_BUSINESS_SUBTYPES = new Set([
   'shoppingcenter',
   'sportinggoodsstore',
   'sportsactivitylocation',
+  'sportsclub',
   'stadiumorarena',
   'store',
   'televisionstation',
@@ -145,6 +153,7 @@ export const ENTITY_TYPES = new Set([
   'article',
   'blogposting',
   'newsarticle',
+  'educationalorganization',
   'faqpage',
   'howto',
   'localbusiness',
@@ -176,8 +185,14 @@ interface PageSchemaProfile {
   url: string;
   types: Set<string>;
   entityTypes: Set<string>;
-  /** Stable identities of Organization nodes seen on the page. */
+  /** Stable identities of non-anonymous Organization nodes seen on the page. */
   orgSignatures: Set<string>;
+  /** Organization signatures this page names as its main entity. */
+  mainEntityOrgSignatures: Set<string>;
+  /** `@id` references from WebPage/AboutPage mainEntity to resolve after parsing. */
+  mainEntityOrgRefs: Set<string>;
+  /** True when the page carries an AboutPage node. */
+  isAboutPage: boolean;
   hasWebSiteNode: boolean;
   malformedJsonLd: boolean;
   /** Product/LocalBusiness nodes missing required properties. */
@@ -366,6 +381,9 @@ function analysePage(page: SafeResponse): PageSchemaProfile {
     types: new Set(),
     entityTypes: new Set(),
     orgSignatures: new Set(),
+    mainEntityOrgSignatures: new Set(),
+    mainEntityOrgRefs: new Set(),
+    isAboutPage: isAboutPageUrl(page.url),
     hasWebSiteNode: false,
     malformedJsonLd: false,
     incomplete: [],
@@ -383,27 +401,35 @@ function analysePage(page: SafeResponse): PageSchemaProfile {
     }
   }
 
-  // Microdata: itemtype attributes.
-  for (const itemtype of page.body.match(/\bitemtype\s*=\s*["']([^"']+)["']/gi) ?? []) {
-    const value = itemtype.match(/\bitemtype\s*=\s*["']([^"']+)["']/i)?.[1] ?? '';
+  // Microdata: top-level itemtype opening tags only. Elements carrying
+  // itemprop are nested inside another item (like JSON-LD publisher/author)
+  // and do not describe the page's main entity themselves.
+  for (const tag of page.body.match(/<[a-z][^>]*\bitemtype\s*=\s*["'][^"']+["'][^>]*>/gi) ?? []) {
+    if (/\bitemprop\s*=/i.test(tag)) continue;
+    const value = tag.match(/\bitemtype\s*=\s*["']([^"']+)["']/i)?.[1] ?? '';
     const type = value.split('/').pop()?.toLowerCase() ?? '';
     if (type) {
       profile.types.add(type);
       if (type === 'website') profile.hasWebSiteNode = true;
-      else if (type === 'organization') profile.orgSignatures.add('microdata:organization');
-      else if (isEntityType(type)) profile.entityTypes.add(type);
+      else if (type === 'organization') {
+        const itemid = tag.match(/\bitemid\s*=\s*["']([^"']+)["']/i)?.[1]?.trim();
+        profile.orgSignatures.add(itemid ? `id:${itemid}` : 'microdata:organization');
+      } else if (isEntityType(type)) profile.entityTypes.add(type);
     }
   }
 
   // Validate required properties for the entity types we know about.
   for (const node of collectJsonLdNodes(page.body)) {
-    const type = typeof node['@type'] === 'string' ? node['@type'].toLowerCase() : null;
-    if (!type) continue;
-    const required = requiredPropsFor(type);
-    if (!required) continue;
-    const missing = required.filter((prop) => !(prop in node));
-    if (missing.length === required.length) {
-      profile.incomplete.push({ type: node['@type'] as string, missing });
+    const rawType = node['@type'];
+    const nodeTypes = Array.isArray(rawType) ? rawType : rawType ? [rawType] : [];
+    for (const t of nodeTypes) {
+      if (typeof t !== 'string') continue;
+      const required = requiredPropsFor(t.toLowerCase());
+      if (!required) continue;
+      const missing = required.filter((prop) => !(prop in node));
+      if (missing.length === required.length) {
+        profile.incomplete.push({ type: t, missing });
+      }
     }
   }
 
@@ -412,65 +438,131 @@ function analysePage(page: SafeResponse): PageSchemaProfile {
 
 /**
  * Organization counts as entity schema when it describes the page's main
- * entity. Only a site-wide Organization/WebSite pair that repeats on every
- * sampled page is treated as plugin boilerplate.
+ * entity. A site-wide Organization is boilerplate, except on the page where
+ * it is the main entity (an AboutPage, or a WebPage/AboutPage mainEntity
+ * pointing at it inline or by @id).
+ *
+ * Prevalence rule, over schema-bearing well-formed pages only (schemaless
+ * and malformed pages do not vote):
+ *   - With 2+ voters, a signature is boilerplate when it appears on at least
+ *     2 voters and at least half of them. It does not need a WebSite node.
+ *   - With exactly 1 voter, an Organization next to WebSite is boilerplate;
+ *     an Organization alone counts as entity.
+ *   - An anonymous Organization (no @id, name or url) never counts.
  */
 function resolveOrganizationEntities(profiles: PageSchemaProfile[]): void {
-  let repeatedOrgSignatures: Set<string> | null = null;
-
-  if (profiles.length > 0 && profiles.every((p) => p.hasWebSiteNode && p.orgSignatures.size > 0)) {
-    for (const profile of profiles) {
-      if (repeatedOrgSignatures === null) {
-        repeatedOrgSignatures = new Set(profile.orgSignatures);
-      } else {
-        for (const sig of repeatedOrgSignatures) {
-          if (!profile.orgSignatures.has(sig)) repeatedOrgSignatures.delete(sig);
-        }
-      }
+  const voters = profiles.filter((p) => p.types.size > 0 && !p.malformedJsonLd);
+  const counts = new Map<string, number>();
+  for (const profile of voters) {
+    for (const sig of profile.orgSignatures) {
+      counts.set(sig, (counts.get(sig) ?? 0) + 1);
     }
   }
 
-  const repeated = repeatedOrgSignatures ?? new Set<string>();
+  const boilerplate = new Set<string>();
+  if (voters.length === 1) {
+    if (voters[0].hasWebSiteNode) {
+      for (const sig of voters[0].orgSignatures) boilerplate.add(sig);
+    }
+  } else if (voters.length >= 2) {
+    for (const [sig, count] of counts) {
+      if (count >= 2 && count * 2 >= voters.length) boilerplate.add(sig);
+    }
+  }
 
   for (const profile of profiles) {
-    const hasPageOrganization = [...profile.orgSignatures].some((sig) => !repeated.has(sig));
-    if (hasPageOrganization) profile.entityTypes.add('organization');
+    const mainEntitySignatures = new Set(profile.mainEntityOrgSignatures);
+    for (const ref of profile.mainEntityOrgRefs) {
+      if (profile.orgSignatures.has(ref)) mainEntitySignatures.add(ref);
+    }
+    if (profile.isAboutPage) {
+      for (const sig of profile.orgSignatures) mainEntitySignatures.add(sig);
+    }
+
+    const hasOrganizationEntity = [...profile.orgSignatures].some(
+      (sig) => !boilerplate.has(sig) || mainEntitySignatures.has(sig)
+    );
+    if (hasOrganizationEntity) profile.entityTypes.add('organization');
   }
 }
 
-function organizationSignature(node: JsonLdNode): string {
+function isAboutPageUrl(url: string): boolean {
+  try {
+    const path = new URL(url).pathname.toLowerCase().replace(/\/+$/, '');
+    return path === '/about' || path.endsWith('/about') || path === '/about-us' || path.endsWith('/about-us');
+  } catch {
+    return false;
+  }
+}
+
+/** Returns null for anonymous Organization nodes, which never count as entities. */
+function organizationSignature(node: JsonLdNode): string | null {
   const id = node['@id'];
   if (typeof id === 'string' && id.trim()) return `id:${id.trim()}`;
   const name = typeof node.name === 'string' ? node.name.trim().toLowerCase() : '';
   const url = typeof node.url === 'string' ? node.url.trim().toLowerCase() : '';
   if (name || url) return `org:${name}|${url}`;
-  return 'org:anonymous';
+  return null;
 }
 
 type JsonLdNode = Record<string, unknown>;
 
-function walkJsonLd(data: unknown, profile: PageSchemaProfile, depth = 0): void {
+interface WalkOptions {
+  /** Organization node is the main entity of a WebPage/AboutPage. */
+  organizationIsMainEntity?: boolean;
+}
+
+function walkJsonLd(
+  data: unknown,
+  profile: PageSchemaProfile,
+  depth = 0,
+  options: WalkOptions = {}
+): void {
   if (depth > 6 || data == null || typeof data !== 'object') return;
 
   if (Array.isArray(data)) {
-    for (const item of data) walkJsonLd(item, profile, depth + 1);
+    for (const item of data) walkJsonLd(item, profile, depth + 1, options);
     return;
   }
 
   const node = data as JsonLdNode;
   const rawType = node['@type'];
-  const types = Array.isArray(rawType) ? rawType : rawType ? [rawType] : [];
+  const rawTypes = Array.isArray(rawType) ? rawType : rawType ? [rawType] : [];
+  const types = rawTypes
+    .map((t) => (typeof t === 'string' ? t.toLowerCase() : ''))
+    .filter(Boolean);
 
-  for (const t of types) {
-    if (typeof t !== 'string') continue;
-    const type = t.toLowerCase();
+  for (const type of types) {
     profile.types.add(type);
     if (type === 'website') {
       profile.hasWebSiteNode = true;
     } else if (type === 'organization') {
-      profile.orgSignatures.add(organizationSignature(node));
-    } else if (isEntityType(type)) {
-      profile.entityTypes.add(type);
+      const sig = organizationSignature(node);
+      if (sig) {
+        profile.orgSignatures.add(sig);
+        if (options.organizationIsMainEntity) profile.mainEntityOrgSignatures.add(sig);
+      }
+    } else {
+      if (type === 'aboutpage') profile.isAboutPage = true;
+      if (isEntityType(type)) profile.entityTypes.add(type);
+    }
+  }
+
+  const mainEntity = node['mainEntity'];
+  if (mainEntity && typeof mainEntity === 'object') {
+    const parentIsPage = types.includes('webpage') || types.includes('aboutpage');
+    const targets = Array.isArray(mainEntity) ? mainEntity : [mainEntity];
+    for (const target of targets) {
+      if (parentIsPage && target && typeof target === 'object' && !Array.isArray(target)) {
+        const targetNode = target as JsonLdNode;
+        const targetType = targetNode['@type'];
+        const hasType = Array.isArray(targetType) ? targetType.length > 0 : Boolean(targetType);
+        const id = targetNode['@id'];
+        if (!hasType && typeof id === 'string' && id.trim()) {
+          profile.mainEntityOrgRefs.add(`id:${id.trim()}`);
+        }
+      }
+      walkJsonLd(target, profile, depth + 1, { organizationIsMainEntity: parentIsPage });
     }
   }
 
@@ -507,7 +599,10 @@ function collectOrgNames(data: unknown, out: string[], depth: number): void {
   const types = (Array.isArray(rawType) ? rawType : rawType ? [rawType] : []).map((t) =>
     typeof t === 'string' ? t.toLowerCase() : ''
   );
-  if (types.includes('organization') || types.includes('localbusiness')) {
+  if (
+    types.includes('organization') ||
+    types.some((t) => t === 'localbusiness' || LOCAL_BUSINESS_SUBTYPES.has(t))
+  ) {
     if (typeof node.name === 'string' && node.name.trim()) out.push(node.name.trim());
   }
   if (node['@graph']) collectOrgNames(node['@graph'], out, depth + 1);

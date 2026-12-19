@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkSchema } from './checkSchema';
+import { checkSchema, orgNamesFromPage } from './checkSchema';
 import type { PlatformFingerprint } from './platform';
 import type { SafeResponse } from './safeFetch';
 
@@ -13,21 +13,22 @@ import type { SafeResponse } from './safeFetch';
 const SITE = 'https://www.downtowndry.bar';
 const ORG_ID = `${SITE}/#organization`;
 
+const ORG = {
+  '@type': 'Organization',
+  '@id': ORG_ID,
+  name: 'Downtown Dry',
+  url: SITE,
+};
+
+const WEBSITE = {
+  '@type': 'WebSite',
+  '@id': `${SITE}/#website`,
+  name: 'Downtown Dry',
+  url: SITE,
+};
+
 /** Site-wide Organization/WebSite pair emitted on every page. */
-const SITE_PAIR = [
-  {
-    '@type': 'Organization',
-    '@id': ORG_ID,
-    name: 'Downtown Dry',
-    url: SITE,
-  },
-  {
-    '@type': 'WebSite',
-    '@id': `${SITE}/#website`,
-    name: 'Downtown Dry',
-    url: SITE,
-  },
-];
+const SITE_PAIR = [ORG, WEBSITE];
 
 type Fixture = { url: string; graph: unknown[] };
 
@@ -78,7 +79,7 @@ const FIXTURES = {
       },
     ],
   } satisfies Fixture,
-  /** A city hub — ItemList. */
+  /** A city hub — ItemList inline in CollectionPage.mainEntity. */
   hub: {
     url: `${SITE}/states/in/`,
     graph: [
@@ -86,14 +87,19 @@ const FIXTURES = {
       {
         '@type': 'CollectionPage',
         name: 'Alcohol-Free Venues in Indiana',
-        mainEntity: { '@type': 'ItemList', numberOfItems: 2 },
-      },
-      {
-        '@type': 'ItemList',
-        name: 'Alcohol-Free Venues in Indiana by city',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Indianapolis', url: `${SITE}/states/in/indianapolis/` },
-        ],
+        mainEntity: {
+          '@type': 'ItemList',
+          name: 'Alcohol-Free Venues in Indiana by city',
+          numberOfItems: 2,
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Indianapolis',
+              url: `${SITE}/states/in/indianapolis/`,
+            },
+          ],
+        },
       },
     ],
   } satisfies Fixture,
@@ -104,23 +110,43 @@ function pairOnly(url: string): Fixture {
   return { url, graph: SITE_PAIR };
 }
 
-function page(url: string, graph: unknown[]): SafeResponse {
-  const jsonLd = `<script type="application/ld+json">${JSON.stringify({
-    '@context': 'https://schema.org',
-    '@graph': graph,
-  })}</script>`;
+/** A page carrying only the repeated site-wide Organization (no WebSite). */
+function orgOnly(url: string): Fixture {
+  return { url, graph: [ORG] };
+}
+
+function rawPage(url: string, body: string): SafeResponse {
   return {
     url,
     status: 200,
     headers: new Headers(),
-    body: `<html><head>${jsonLd}</head><body>x</body></html>`,
+    body,
     truncated: false,
     redirects: 0,
   };
 }
 
+function page(url: string, graph: unknown[]): SafeResponse {
+  const jsonLd = `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  })}</script>`;
+  return rawPage(url, `<html><head>${jsonLd}</head><body>x</body></html>`);
+}
+
 function pagesFrom(fixtures: Fixture[]): SafeResponse[] {
   return fixtures.map((f) => page(f.url, f.graph));
+}
+
+function schemalessPage(url: string): SafeResponse {
+  return rawPage(url, '<html><head><title>Plain</title></head><body>No schema</body></html>');
+}
+
+function malformedPage(url: string): SafeResponse {
+  return rawPage(
+    url,
+    '<html><head><script type="application/ld+json">{not json}</script></head><body>x</body></html>'
+  );
 }
 
 const sitemap = {
@@ -140,11 +166,15 @@ const platform: PlatformFingerprint = {
 };
 const origin = SITE;
 
+function check(pages: SafeResponse[]) {
+  return checkSchema(pages, sitemap, platform, origin);
+}
+
 describe('checkSchema entity recognition (CREA-10)', () => {
   it.each(Object.entries(FIXTURES))(
     'counts %s markup as entity schema',
     (_name, fixture) => {
-      const result = checkSchema(pagesFrom([fixture]), sitemap, platform, origin);
+      const result = check(pagesFrom([fixture]));
       expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeUndefined();
     }
   );
@@ -158,7 +188,7 @@ describe('checkSchema entity recognition (CREA-10)', () => {
       FIXTURES.hub,
       ...Array.from({ length: 6 }, (_, i) => pairOnly(`${SITE}/page-${i}/`)),
     ];
-    const result = checkSchema(pagesFrom(fixtures), sitemap, platform, origin);
+    const result = check(pagesFrom(fixtures));
     expect(result.findings.find((f) => f.id === 'schema-thin-entity')).toBeUndefined();
     expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeUndefined();
     expect(result.findings.find((f) => f.id === 'schema-good')).toBeDefined();
@@ -170,7 +200,7 @@ describe('checkSchema entity recognition (CREA-10)', () => {
       FIXTURES.blogPost,
       ...Array.from({ length: 9 }, (_, i) => pairOnly(`${SITE}/page-${i}/`)),
     ];
-    const result = checkSchema(pagesFrom(fixtures), sitemap, platform, origin);
+    const result = check(pagesFrom(fixtures));
     const finding = result.findings.find((f) => f.id === 'schema-thin-entity');
     expect(finding).toBeDefined();
     expect(finding?.title).toBe('Only 1 of 10 sampled pages carry entity schema');
@@ -180,7 +210,7 @@ describe('checkSchema entity recognition (CREA-10)', () => {
 
   it('reports a site carrying only the repeated pair as boilerplate, not entity schema', () => {
     const fixtures = Array.from({ length: 10 }, (_, i) => pairOnly(`${SITE}/page-${i}/`));
-    const result = checkSchema(pagesFrom(fixtures), sitemap, platform, origin);
+    const result = check(pagesFrom(fixtures));
     const finding = result.findings.find((f) => f.id === 'schema-no-entity');
     expect(finding).toBeDefined();
     expect(finding?.tag).toBe('opportunity');
@@ -198,7 +228,7 @@ describe('checkSchema entity recognition (CREA-10)', () => {
         name: 'Alcohol-Free Venue Services',
       },
     };
-    const result = checkSchema(pagesFrom([{ url: `${SITE}/about/`, graph: [richOrg] }]), sitemap, platform, origin);
+    const result = check(pagesFrom([{ url: `${SITE}/about/`, graph: [richOrg] }]));
     expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeUndefined();
   });
 
@@ -206,6 +236,7 @@ describe('checkSchema entity recognition (CREA-10)', () => {
     'Article',
     'BlogPosting',
     'NewsArticle',
+    'EducationalOrganization',
     'LocalBusiness',
     'BarOrPub',
     'Product',
@@ -216,12 +247,253 @@ describe('checkSchema entity recognition (CREA-10)', () => {
   ])('recognises %s as an entity type', (type) => {
     const node: Record<string, unknown> = { '@type': type, name: 'Something' };
     if (type === 'Service') node.provider = { '@type': 'Organization', name: 'Downtown Dry' };
-    const result = checkSchema(
-      pagesFrom([{ url: `${SITE}/one/`, graph: [node] }]),
-      sitemap,
-      platform,
-      origin
+    const result = check(pagesFrom([{ url: `${SITE}/one/`, graph: [node] }]));
+    expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeUndefined();
+  });
+});
+
+describe('checkSchema organization prevalence rule (CREA-10)', () => {
+  it('still treats the pair as boilerplate when one sampled page is schemaless', () => {
+    const pages = [
+      ...pagesFrom(Array.from({ length: 9 }, (_, i) => pairOnly(`${SITE}/page-${i}/`))),
+      schemalessPage(`${SITE}/plain/`),
+    ];
+    const result = check(pages);
+    const finding = result.findings.find((f) => f.id === 'schema-no-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.tag).toBe('opportunity');
+    expect(result.findings.find((f) => f.id === 'schema-good')).toBeUndefined();
+  });
+
+  it('still treats the pair as boilerplate when one sampled page has malformed JSON-LD', () => {
+    const pages = [
+      ...pagesFrom(Array.from({ length: 9 }, (_, i) => pairOnly(`${SITE}/page-${i}/`))),
+      malformedPage(`${SITE}/broken/`),
+    ];
+    const result = check(pages);
+    expect(result.findings.find((f) => f.id === 'schema-broken-json-ld')).toBeDefined();
+    const finding = result.findings.find((f) => f.id === 'schema-no-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.tag).toBe('opportunity');
+    expect(result.findings.find((f) => f.id === 'schema-good')).toBeUndefined();
+  });
+
+  it('treats a global Organization as boilerplate when WebSite is only on the homepage', () => {
+    const fixtures = [
+      { url: `${SITE}/`, graph: [ORG, WEBSITE] },
+      ...Array.from({ length: 9 }, (_, i) => orgOnly(`${SITE}/page-${i}/`)),
+    ];
+    const result = check(pagesFrom(fixtures));
+    const finding = result.findings.find((f) => f.id === 'schema-no-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.tag).toBe('opportunity');
+  });
+
+  it('treats a global Organization as boilerplate when no page carries WebSite', () => {
+    const fixtures = Array.from({ length: 10 }, (_, i) => orgOnly(`${SITE}/page-${i}/`));
+    const result = check(pagesFrom(fixtures));
+    const finding = result.findings.find((f) => f.id === 'schema-no-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.tag).toBe('opportunity');
+  });
+
+  it('counts an Organization that appears on fewer than half the pages', () => {
+    const uniqueOrg = { '@type': 'Organization', '@id': `${SITE}/#other`, name: 'Other Org' };
+    const fixtures = [
+      ...Array.from({ length: 3 }, (_, i) => ({
+        url: `${SITE}/org-${i}/`,
+        graph: [uniqueOrg],
+      })),
+      ...Array.from({ length: 7 }, (_, i) => pairOnly(`${SITE}/page-${i}/`)),
+    ];
+    const result = check(pagesFrom(fixtures));
+    const finding = result.findings.find((f) => f.id === 'schema-thin-entity');
+    expect(finding?.title).toBe('Only 3 of 10 sampled pages carry entity schema');
+    expect(finding?.affectedUrls).toHaveLength(7);
+  });
+
+  it('never counts an anonymous Organization as entity schema', () => {
+    const result = check(pagesFrom([{ url: `${SITE}/anon/`, graph: [{ '@type': 'Organization' }] }]));
+    expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeDefined();
+  });
+});
+
+describe('checkSchema single-page Organization behavior (CREA-10)', () => {
+  it('treats Organization next to WebSite as boilerplate on a single page', () => {
+    const result = check(pagesFrom([{ url: `${SITE}/`, graph: SITE_PAIR }]));
+    const finding = result.findings.find((f) => f.id === 'schema-no-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.tag).toBe('opportunity');
+  });
+
+  it('counts Organization alone as entity on a single page', () => {
+    const result = check(pagesFrom([{ url: `${SITE}/about/`, graph: [ORG] }]));
+    expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeUndefined();
+  });
+});
+
+describe('checkSchema main-entity Organization (CREA-10)', () => {
+  /** A page whose shared org is enriched under the same @id. */
+  const enrichedOrg = {
+    ...ORG,
+    founder: { '@type': 'Person', name: 'Adam Speer' },
+    description: 'America’s largest directory of alcohol-free venues',
+  };
+
+  it.each<[string, unknown, unknown]>([
+    ['AboutPage node', { '@type': 'AboutPage', url: `${SITE}/about/` }, ORG],
+    ['WebPage mainEntity @id ref', { '@type': 'WebPage', mainEntity: { '@id': ORG_ID } }, ORG],
+    [
+      'WebPage inline mainEntity Organization',
+      { '@type': 'WebPage', mainEntity: { ...enrichedOrg } },
+      ORG,
+    ],
+    ['enriched shared @id on the /about/ URL', null, enrichedOrg],
+  ])(
+    'counts the site-wide Organization as entity via %s',
+    (_name, pageNode, orgNode) => {
+      const aboutUrl = `${SITE}/about/`;
+      const graph = pageNode ? [orgNode, WEBSITE, pageNode] : [orgNode, WEBSITE];
+      const fixtures = [
+        { url: aboutUrl, graph },
+        ...Array.from({ length: 9 }, (_, i) => pairOnly(`${SITE}/page-${i}/`)),
+      ];
+      const result = check(pagesFrom(fixtures));
+      const finding = result.findings.find((f) => f.id === 'schema-thin-entity');
+      expect(finding).toBeDefined();
+      expect(finding?.title).toBe('Only 1 of 10 sampled pages carry entity schema');
+      expect(finding?.affectedUrls).not.toContain(aboutUrl);
+    }
+  );
+
+  it('counts an inline mainEntity ItemList without a duplicate sibling node', () => {
+    const result = check(
+      pagesFrom([
+        {
+          url: `${SITE}/states/in/`,
+          graph: [
+            {
+              '@type': 'CollectionPage',
+              mainEntity: {
+                '@type': 'ItemList',
+                numberOfItems: 1,
+                itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Indianapolis' }],
+              },
+            },
+          ],
+        },
+      ])
     );
     expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeUndefined();
+  });
+});
+
+describe('checkSchema nested and microdata handling (CREA-10)', () => {
+  it('does not count a nested publisher Organization inside WebSite', () => {
+    const result = check(
+      pagesFrom([
+        {
+          url: `${SITE}/`,
+          graph: [
+            {
+              '@type': 'WebSite',
+              name: 'Downtown Dry',
+              publisher: { '@type': 'Organization', name: 'Downtown Dry' },
+            },
+          ],
+        },
+      ])
+    );
+    expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeDefined();
+  });
+
+  it('does not count nested publisher Organization or author Person inside BlogPosting', () => {
+    const blog = {
+      url: `${SITE}/blog/post/`,
+      graph: [
+        {
+          '@type': 'WebSite',
+          name: 'Downtown Dry',
+          publisher: { '@type': 'Organization', name: 'Downtown Dry' },
+        },
+        {
+          '@type': 'BlogPosting',
+          headline: 'A Post',
+          publisher: { '@type': 'Organization', name: 'Downtown Dry' },
+          author: { '@type': 'Person', name: 'Adam Speer' },
+        },
+      ],
+    };
+    const fixtures = [
+      blog,
+      ...Array.from({ length: 9 }, (_, i) => pairOnly(`${SITE}/page-${i}/`)),
+    ];
+    const result = check(pagesFrom(fixtures));
+    const finding = result.findings.find((f) => f.id === 'schema-thin-entity');
+    expect(finding?.title).toBe('Only 1 of 10 sampled pages carry entity schema');
+    expect(finding?.evidence?.quote).toBe('blogposting present');
+  });
+
+  it('skips microdata itemtype elements that also carry itemprop', () => {
+    const body =
+      '<html><body>' +
+      '<div itemscope itemtype="https://schema.org/WebPage">' +
+      '<div itemprop="publisher" itemscope itemtype="https://schema.org/Organization">' +
+      '<span itemprop="name">Downtown Dry</span></div></div></body></html>';
+    const result = check([rawPage(`${SITE}/one/`, body)]);
+    expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeDefined();
+  });
+
+  it('applies the prevalence rule to microdata Organization', () => {
+    const body =
+      '<html><body><div itemscope itemtype="https://schema.org/Organization">' +
+      '<span itemprop="name">Downtown Dry</span></div></body></html>';
+    const pages = [
+      ...Array.from({ length: 9 }, (_, i) => rawPage(`${SITE}/page-${i}/`, body)),
+      schemalessPage(`${SITE}/plain/`),
+    ];
+    const result = check(pages);
+    const finding = result.findings.find((f) => f.id === 'schema-no-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.tag).toBe('opportunity');
+  });
+
+  it('handles single-page microdata Organization with and without WebSite', () => {
+    const orgBody =
+      '<html><body><div itemscope itemtype="https://schema.org/Organization">' +
+      '<span itemprop="name">Downtown Dry</span></div></body></html>';
+    expect(
+      check([rawPage(`${SITE}/about/`, orgBody)]).findings.find((f) => f.id === 'schema-no-entity')
+    ).toBeUndefined();
+
+    const pairBody =
+      '<html><body><div itemscope itemtype="https://schema.org/Organization">' +
+      '<span itemprop="name">Downtown Dry</span></div>' +
+      '<div itemscope itemtype="https://schema.org/WebSite"></div></body></html>';
+    expect(
+      check([rawPage(`${SITE}/`, pairBody)]).findings.find((f) => f.id === 'schema-no-entity')
+    ).toBeDefined();
+  });
+});
+
+describe('checkSchema LocalBusiness subtypes (CREA-10)', () => {
+  it('flags a BarOrPub missing its required name', () => {
+    const result = check(
+      pagesFrom([{ url: `${SITE}/venue/`, graph: [{ '@type': 'BarOrPub' }, WEBSITE] }])
+    );
+    const finding = result.findings.find((f) => f.id === 'schema-incomplete-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.evidence?.quote).toBe('BarOrPub: missing name');
+  });
+
+  it('reads Organization names from LocalBusiness subtype nodes', () => {
+    const html =
+      '<script type="application/ld+json">' +
+      JSON.stringify({
+        '@context': 'https://schema.org',
+        '@graph': [{ '@type': 'BarOrPub', name: 'The Dry Bar' }],
+      }) +
+      '</script>';
+    expect(orgNamesFromPage(html)).toContain('The Dry Bar');
   });
 });
