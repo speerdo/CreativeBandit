@@ -1,0 +1,114 @@
+---
+layout: ../../layouts/BlogPost.astro
+title: "We Hid 1,850 of Our Own Pages From Google: Fixing Thin Content on RecycleOldTech"
+seoTitle: "We Hid 1,850 Thin Pages From Google"
+description: "Most of our city pages were the same template with one address swapped in. What we found, what we cut from RecycleOldTech, and how a page gets back."
+date: 2026-12-19
+category: SEO
+image: /images/recycleoldtech_desktop.webp
+author: Adam Speer
+authorImage: /images/adam-speer.webp
+caseStudies: [recycleoldtech]
+readingTime: 5
+---
+
+{/*
+  Sources: speerdo/ewaste-dir origin/main as of 2026-12-19. The repo is
+  private, so each line names the file or commit a reviewer opens to check
+  it, and the live-site lines say what to look at on recycleoldtech.com.
+    City-page audit, 2026-12-08: 4,394 city pages crawled; 1,777 list one
+    center, 696 list two; 82-94% of the words on a one-center page are shared
+    template, about 15-50 words are about the city:
+    docs/ED-13-THIN-CITY-PAGES.md.
+    Google's November 2026 core update: same doc. The traffic figures in it
+    are left out of this post on purpose.
+    Thin rule and the 166 protected pages: src/lib/thinCityPage.mjs and
+    src/data/google-noindex-protected.json, commit e28dccd (2026-12-08).
+    1,850 noindex pages: docs/ed-13-google-noindex-pages.txt (1,850 lines)
+    at e28dccd, unchanged on origin/main; none of the 25 city-guide slugs
+    is on that list.
+    Live checks, 2026-12-19: /states/alabama/andalusia serves
+    <meta name="googlebot" content="noindex, follow"> and is absent from
+    the sitemap; /states/georgia/atlanta has no googlebot tag and is in the
+    sitemap. sitemap-0.xml has 2,654 <loc> entries. Before the change the
+    live sitemap had 4,503 (ED-13 spec).
+    Old state sentence wrong in 32 of 50 states: ED-13 spec. 18 ban, 10
+    take-back, 22 neither: src/lib/stateEwasteLaw.ts, sources in its header
+    (ERCC landfill bans page, checked 2026-12-08).
+    Generated local data: recycling_rate = Math.random() * 0.3 + 0.15,
+    impact figures = population x fixed multipliers:
+    scripts/archive/collect-local-data.js at e28dccd^ (lines 159-174).
+    City guides: 25 files under src/content/city-guides/ on origin/main
+    (24 shipped in commit edca178, 2026-12-08; "never googlebot-noindex a
+    page with a city guide" is in the same commit).
+    Google pages linked in the body: spam policies (scaled content abuse),
+    robots meta tag (the googlebot tag), sitemap guidance, Search Status
+    Dashboard.
+*/}
+
+[RecycleOldTech](https://www.recycleoldtech.com) tells you where to drop off old electronics, city by city. It has more than 4,000 city pages. I like the site and I think it helps people, which is why it was uncomfortable to admit, in December, that a lot of those pages did not deserve to be in Google.
+
+This is the story of how we found them, what we cut, and why we told Google to ignore 1,850 of our own pages.
+
+## What a thin page looks like
+
+Take [Andalusia, Alabama](https://www.recycleoldtech.com/states/alabama/andalusia). As I write this, the page lists one recycling center.
+
+Before we changed anything, we crawled all 4,394 city pages. On December 8th the count came back: 1,777 pages listed exactly one recycling center, and 696 listed two. On a one-center page, somewhere between 82 and 94 percent of the words were the same text that appears on every other city page. About 15 to 50 words were about the city itself. That is thin content, and we had it at scale.
+
+Google's [spam policies](https://developers.google.com/search/docs/essentials/spam-policies) call out "scaled content abuse", where "many pages are generated for the primary purpose of manipulating search rankings and not helping users". I can honestly say we never built a page to manipulate rankings. I can't say a page with one address and 15 words about the town was helping many people.
+
+## Numbers that looked local and were not
+
+The repeated text was only half the problem. Some of it looked like local information, and it was not.
+
+Every city page showed a recycling rate for that city. The script that filled it in picked a number at random between 15 and 45 percent. The "environmental impact" figures were the city's population multiplied by fixed amounts of recycled pounds and CO2 per person. Even the population came out of the same script. A visitor would read all of it as a fact about their town. None of it was.
+
+All of that is gone. The rule we ended up with is simple: if a number on a city page doesn't come from a source we can link to, it doesn't get printed.
+
+## One sentence, wrong in 32 states
+
+Every city page also said the same thing about the law. The state "requires proper e-waste disposal", so "never put electronics in regular trash".
+
+We checked that against the [state landfill bans tracked by the Electronics Recycling Coordination Clearinghouse](https://www.ecycleclearinghouse.org/contentpage.aspx?pageid=101). 18 states ban covered electronics from household trash, a few of them only for certain devices such as tube TVs and monitors. The other 32 have no statewide ban like that. Some of those have a manufacturer take-back law instead. Some leave it up to counties and landfills.
+
+So the sentence was false on most of the pages it appeared on.
+
+Now one small file lists what each of the 50 states does, with the sources at the top, and every legal sentence on every city page comes from that file. The [Houston page](https://www.recycleoldtech.com/states/texas/houston) says Texas has no statewide ban but a take-back law that funds recycling. The [Miami page](https://www.recycleoldtech.com/states/florida/miami) says Florida has no statewide ban and that some counties and landfills set their own rules. If a law changes, we fix one line and every page is right again.
+
+## Hiding pages from Google, but not from everyone
+
+We didn't go looking for thin pages out of curiosity. Google's [November 2026 core update](https://status.search.google.com/) hit, and our clicks from Google fell sharply while Bing, DuckDuckGo and Yahoo held steady.
+
+The decision that followed felt backwards. Instead of adding paragraphs to 1,850 thin pages, we told Google to stop showing them.
+
+The rule is short. A page is thin if it lists one recycling center, or two and has no written description of the city. The 1,850 pages that match now carry a small tag in their header that Google reads as "don't index this page". You can check it yourself: open the Andalusia page, view the source and search for "googlebot". We left out 166 pages that had already earned search traffic.
+
+We used Google's own [googlebot tag](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) instead of the robots tag most sites use. The robots tag is read by every search engine. The googlebot tag is Google's alone. Google drops the page, while Bing, DuckDuckGo and Yahoo keep listing it. Those engines matter to this site, as I wrote in [why most of our search traffic comes from Bing, not Google](/blog/bing-not-google/).
+
+We also took the pages out of our [sitemap](https://www.recycleoldtech.com/sitemap-index.xml), which went from about 4,500 web addresses to about 2,650. Google's [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) is to list the pages you want indexed, and we were listing pages we didn't.
+
+The pages still exist. Someone who lands on one still gets the recycling center near them, which is a real answer. We just stopped asking Google to send people there.
+
+## A page can earn its way back
+
+The rule cuts both ways. A page stops being thin as soon as it has three listings, or two listings and a real description of the city. Nobody has to remember to un-hide it. The build decides again every time we publish.
+
+For the 25 city pages that had the most search impressions before the update, we also wrote a short local guide. Each one is a few paragraphs about who runs the city's electronics program, where to go, what it costs and what to bring, with links to the sources and the date we checked them. The [guide on the Atlanta page](https://www.recycleoldtech.com/states/georgia/atlanta) says the city has no electronics drop-off of its own and sends residents to a nonprofit center that takes them by appointment. Where a city program doesn't take electronics at all, the guide says so.
+
+A page with a guide is never hidden from Google.
+
+## What I'd tell a business owner
+
+You probably don't have 4,000 pages. You might have ten: one for your home town and one for each town you drive to for work. The same checks apply.
+
+- **Open your smallest page, not your best one.** Imagine swapping the town name for another town. If the page still makes sense, it's a template. Count how many words would actually change.
+- **Don't print a number you can't source.** A made-up statistic reads as a local fact to your customer, and it's hard to walk back.
+- **Check the sentences you repeat everywhere.** One line about licenses, insurance or the law can be wrong in most of the places you say it.
+- **It's okay to show fewer pages to Google.** The instinct is to keep every page and add a paragraph to each. When a page has nothing to say, hiding it from Google is the more honest move, and you can keep it for the search engines that still want it.
+
+## What we don't know yet
+
+I'm not putting a traffic number in this post. The change went live in December 2026, and search results move around for weeks after an update like this. Ask me in a few months and I'll have something worth showing, one way or the other.
+
+There's more on the site in the [RecycleOldTech case study](/work/recycleoldtech/), or you can [look up your own city](https://www.recycleoldtech.com) and see which kind of page you get.
