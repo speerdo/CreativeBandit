@@ -10,6 +10,9 @@
 - [Services](https://creativebandit.studio/services/): the full list, with what each engagement covers.
 - [WordPress development](https://creativebandit.studio/services/wordpress/): headless builds, migrations, plugin and theme work, and maintenance for agency clients.
 - [Agent Ops](https://creativebandit.studio/services/agent-ops/): ongoing WordPress security, updates, and monitoring across an agency's portfolio.
+- [WordPress migration](https://creativebandit.studio/services/wordpress-migration/): move a site onto WordPress, between hosts, or off a legacy stack while keeping URLs, redirects, and search rankings.
+- [Headless WordPress](https://creativebandit.studio/services/headless-wordpress/): WordPress as the content backend with an Astro, Next.js, or Nuxt frontend.
+- [Indianapolis web design](https://creativebandit.studio/indianapolis-web-design/): web design and development from the studio in Indianapolis, Indiana.
 - [Blog](https://creativebandit.studio/blog/): build notes from the sites we run, with first-party data on search, AI crawlers, and product data.
 - [AI readiness scan](https://creativebandit.studio/scan/): a free scan reporting whether AI crawlers can reach and read a site, covering robots.txt, CDN-level blocks, structured data, and metadata.
 
