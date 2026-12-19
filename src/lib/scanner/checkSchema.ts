@@ -18,11 +18,124 @@ import type { Finding } from './types';
 export const BOILERPLATE_TYPES = new Set([
   'website',
   'webpage',
-  'organization',
   'breadcrumblist',
   'searchaction',
   'potentialaction',
   'sitenavigationelement',
+]);
+
+/*
+ * Organization is handled separately: it counts as entity schema when it
+ * describes the page's main entity, but a site-wide Organization/WebSite
+ * pair repeated on every page is plugin boilerplate (CREA-10).
+ */
+
+/** schema.org LocalBusiness subtypes, lowercased. */
+export const LOCAL_BUSINESS_SUBTYPES = new Set([
+  'animalshelter',
+  'archiveorganization',
+  'artgallery',
+  'autobodyshop',
+  'autodealer',
+  'autopartsstore',
+  'autorepair',
+  'automotivebusiness',
+  'bakery',
+  'bankorcreditunion',
+  'barorpub',
+  'beautysalon',
+  'bikestore',
+  'bookstore',
+  'bowlingalley',
+  'brewery',
+  'cafeorcoffeeshop',
+  'casino',
+  'childcare',
+  'clothingstore',
+  'comedyclub',
+  'computerstore',
+  'conveniencestore',
+  'dayspa',
+  'dentist',
+  'departmentstore',
+  'distillery',
+  'drycleaningorlaundry',
+  'educationalorganization',
+  'electrician',
+  'electronicsstore',
+  'emergencyservice',
+  'employmentagency',
+  'entertainmentbusiness',
+  'exercisegym',
+  'fastfoodrestaurant',
+  'financialservice',
+  'florist',
+  'foodestablishment',
+  'furniturestore',
+  'gardenshop',
+  'generalcontractor',
+  'golfcourse',
+  'governmentoffice',
+  'grocerystore',
+  'hairsalon',
+  'hardwarestore',
+  'healthandbeautybusiness',
+  'healthclub',
+  'hobbyshop',
+  'homeandconstructionbusiness',
+  'homegoodsstore',
+  'hospital',
+  'hostel',
+  'hotel',
+  'hvacbusiness',
+  'icecreamshop',
+  'jewelrystore',
+  'legalservice',
+  'library',
+  'liquorstore',
+  'lodgingbusiness',
+  'locksmith',
+  'medicalbusiness',
+  'medicalclinic',
+  'mensclothingstore',
+  'mobilephonestore',
+  'motel',
+  'movierentalstore',
+  'movingcompany',
+  'musicstore',
+  'nailsalon',
+  'notary',
+  'officeequipmentstore',
+  'optometrist',
+  'outletstore',
+  'pawnshop',
+  'petstore',
+  'pharmacy',
+  'physician',
+  'plumber',
+  'professionalservice',
+  'publictoilet',
+  'radiostation',
+  'realestateagent',
+  'recyclingcenter',
+  'resort',
+  'restaurant',
+  'roofingcontractor',
+  'selfstorage',
+  'shoestore',
+  'shoppingcenter',
+  'sportinggoodsstore',
+  'sportsactivitylocation',
+  'stadiumorarena',
+  'store',
+  'televisionstation',
+  'tattooparlor',
+  'tireshop',
+  'touristinformationcenter',
+  'toystore',
+  'travelagency',
+  'wholesalestore',
+  'winery',
 ]);
 
 /** What actually lets an assistant answer a question about the business. */
@@ -30,15 +143,23 @@ export const ENTITY_TYPES = new Set([
   'product',
   'service',
   'article',
+  'blogposting',
+  'newsarticle',
   'faqpage',
   'howto',
   'localbusiness',
+  'itemlist',
   'event',
   'jobposting',
   'recipe',
   'review',
   'person',
+  'organization',
 ]);
+
+export function isEntityType(type: string): boolean {
+  return ENTITY_TYPES.has(type) || LOCAL_BUSINESS_SUBTYPES.has(type);
+}
 
 /** Sanity checks for the entity types we validate in detail. */
 const REQUIRED_PROPS: Record<string, string[]> = {
@@ -47,10 +168,17 @@ const REQUIRED_PROPS: Record<string, string[]> = {
   service: ['name', 'provider'],
 };
 
+function requiredPropsFor(type: string): string[] | undefined {
+  return REQUIRED_PROPS[type] ?? (LOCAL_BUSINESS_SUBTYPES.has(type) ? REQUIRED_PROPS.localbusiness : undefined);
+}
+
 interface PageSchemaProfile {
   url: string;
   types: Set<string>;
   entityTypes: Set<string>;
+  /** Stable identities of Organization nodes seen on the page. */
+  orgSignatures: Set<string>;
+  hasWebSiteNode: boolean;
   malformedJsonLd: boolean;
   /** Product/LocalBusiness nodes missing required properties. */
   incomplete: { type: string; missing: string[] }[];
@@ -71,6 +199,7 @@ export function checkSchema(
 ): SchemaCheckResult {
   const findings: Finding[] = [];
   const profiles = pages.map(analysePage);
+  resolveOrganizationEntities(profiles);
 
   const withBoilerplate = profiles.filter((p) => p.types.size > 0).length;
   const entityPages = profiles.filter((p) => p.entityTypes.size > 0);
@@ -112,8 +241,8 @@ export function checkSchema(
     const boilerplateNote =
       withBoilerplate > 0
         ? `${withBoilerplate} of the ${sampleSize} sampled pages carry schema, but all of it is ` +
-          'plugin boilerplate (WebSite, WebPage, BreadcrumbList) rather than anything that ' +
-          'describes the business.'
+          'plugin boilerplate (WebSite, WebPage, Organization, BreadcrumbList) rather than ' +
+          'anything that describes the business.'
         : sampleSize === 1
           ? 'The homepage carries no structured data at all.'
           : `None of the ${sampleSize} sampled pages carry any structured data at all.`;
@@ -236,6 +365,8 @@ function analysePage(page: SafeResponse): PageSchemaProfile {
     url: page.url,
     types: new Set(),
     entityTypes: new Set(),
+    orgSignatures: new Set(),
+    hasWebSiteNode: false,
     malformedJsonLd: false,
     incomplete: [],
   };
@@ -258,21 +389,62 @@ function analysePage(page: SafeResponse): PageSchemaProfile {
     const type = value.split('/').pop()?.toLowerCase() ?? '';
     if (type) {
       profile.types.add(type);
-      if (ENTITY_TYPES.has(type)) profile.entityTypes.add(type);
+      if (type === 'website') profile.hasWebSiteNode = true;
+      else if (type === 'organization') profile.orgSignatures.add('microdata:organization');
+      else if (isEntityType(type)) profile.entityTypes.add(type);
     }
   }
 
   // Validate required properties for the entity types we know about.
   for (const node of collectJsonLdNodes(page.body)) {
     const type = typeof node['@type'] === 'string' ? node['@type'].toLowerCase() : null;
-    if (!type || !REQUIRED_PROPS[type]) continue;
-    const missing = REQUIRED_PROPS[type].filter((prop) => !(prop in node));
-    if (missing.length === REQUIRED_PROPS[type].length) {
+    if (!type) continue;
+    const required = requiredPropsFor(type);
+    if (!required) continue;
+    const missing = required.filter((prop) => !(prop in node));
+    if (missing.length === required.length) {
       profile.incomplete.push({ type: node['@type'] as string, missing });
     }
   }
 
   return profile;
+}
+
+/**
+ * Organization counts as entity schema when it describes the page's main
+ * entity. Only a site-wide Organization/WebSite pair that repeats on every
+ * sampled page is treated as plugin boilerplate.
+ */
+function resolveOrganizationEntities(profiles: PageSchemaProfile[]): void {
+  let repeatedOrgSignatures: Set<string> | null = null;
+
+  if (profiles.length > 0 && profiles.every((p) => p.hasWebSiteNode && p.orgSignatures.size > 0)) {
+    for (const profile of profiles) {
+      if (repeatedOrgSignatures === null) {
+        repeatedOrgSignatures = new Set(profile.orgSignatures);
+      } else {
+        for (const sig of repeatedOrgSignatures) {
+          if (!profile.orgSignatures.has(sig)) repeatedOrgSignatures.delete(sig);
+        }
+      }
+    }
+  }
+
+  const repeated = repeatedOrgSignatures ?? new Set<string>();
+
+  for (const profile of profiles) {
+    const hasPageOrganization = [...profile.orgSignatures].some((sig) => !repeated.has(sig));
+    if (hasPageOrganization) profile.entityTypes.add('organization');
+  }
+}
+
+function organizationSignature(node: JsonLdNode): string {
+  const id = node['@id'];
+  if (typeof id === 'string' && id.trim()) return `id:${id.trim()}`;
+  const name = typeof node.name === 'string' ? node.name.trim().toLowerCase() : '';
+  const url = typeof node.url === 'string' ? node.url.trim().toLowerCase() : '';
+  if (name || url) return `org:${name}|${url}`;
+  return 'org:anonymous';
 }
 
 type JsonLdNode = Record<string, unknown>;
@@ -293,7 +465,13 @@ function walkJsonLd(data: unknown, profile: PageSchemaProfile, depth = 0): void 
     if (typeof t !== 'string') continue;
     const type = t.toLowerCase();
     profile.types.add(type);
-    if (ENTITY_TYPES.has(type)) profile.entityTypes.add(type);
+    if (type === 'website') {
+      profile.hasWebSiteNode = true;
+    } else if (type === 'organization') {
+      profile.orgSignatures.add(organizationSignature(node));
+    } else if (isEntityType(type)) {
+      profile.entityTypes.add(type);
+    }
   }
 
   if (node['@graph']) walkJsonLd(node['@graph'], profile, depth + 1);
