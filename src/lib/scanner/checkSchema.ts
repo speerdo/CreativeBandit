@@ -383,7 +383,7 @@ function analysePage(page: SafeResponse): PageSchemaProfile {
     orgSignatures: new Set(),
     mainEntityOrgSignatures: new Set(),
     mainEntityOrgRefs: new Set(),
-    isAboutPage: isAboutPageUrl(page.url),
+    isAboutPage: false,
     hasWebSiteNode: false,
     malformedJsonLd: false,
     incomplete: [],
@@ -413,7 +413,9 @@ function analysePage(page: SafeResponse): PageSchemaProfile {
       if (type === 'website') profile.hasWebSiteNode = true;
       else if (type === 'organization') {
         const itemid = tag.match(/\bitemid\s*=\s*["']([^"']+)["']/i)?.[1]?.trim();
-        profile.orgSignatures.add(itemid ? `id:${itemid}` : 'microdata:organization');
+        profile.orgSignatures.add(
+          itemid ? `id:${normaliseUrlLike(itemid)}` : 'microdata:organization'
+        );
       } else if (isEntityType(type)) profile.entityTypes.add(type);
     }
   }
@@ -486,21 +488,29 @@ function resolveOrganizationEntities(profiles: PageSchemaProfile[]): void {
   }
 }
 
-function isAboutPageUrl(url: string): boolean {
+/**
+ * Shared normalizer for URL-shaped @id, itemid and url values: lowercase the
+ * scheme and host, strip trailing slashes from the path, preserve query/hash.
+ * Makes https://example.com#org and https://example.com/#org match, as well
+ * as https://example.com/org and https://example.com/org/.
+ */
+export function normaliseUrlLike(value: string): string {
+  const trimmed = value.trim();
   try {
-    const path = new URL(url).pathname.toLowerCase().replace(/\/+$/, '');
-    return path === '/about' || path.endsWith('/about') || path === '/about-us' || path.endsWith('/about-us');
+    const url = new URL(trimmed);
+    const path = url.pathname.replace(/\/+$/, '');
+    return `${url.protocol}//${url.host}${path}${url.search}${url.hash}`;
   } catch {
-    return false;
+    return trimmed.toLowerCase();
   }
 }
 
 /** Returns null for anonymous Organization nodes, which never count as entities. */
 function organizationSignature(node: JsonLdNode): string | null {
   const id = node['@id'];
-  if (typeof id === 'string' && id.trim()) return `id:${id.trim()}`;
+  if (typeof id === 'string' && id.trim()) return `id:${normaliseUrlLike(id)}`;
   const name = typeof node.name === 'string' ? node.name.trim().toLowerCase() : '';
-  const url = typeof node.url === 'string' ? node.url.trim().toLowerCase() : '';
+  const url = typeof node.url === 'string' ? normaliseUrlLike(node.url) : '';
   if (name || url) return `org:${name}|${url}`;
   return null;
 }
@@ -559,7 +569,7 @@ function walkJsonLd(
         const hasType = Array.isArray(targetType) ? targetType.length > 0 : Boolean(targetType);
         const id = targetNode['@id'];
         if (!hasType && typeof id === 'string' && id.trim()) {
-          profile.mainEntityOrgRefs.add(`id:${id.trim()}`);
+          profile.mainEntityOrgRefs.add(`id:${normaliseUrlLike(id)}`);
         }
       }
       walkJsonLd(target, profile, depth + 1, { organizationIsMainEntity: parentIsPage });
@@ -606,6 +616,7 @@ function collectOrgNames(data: unknown, out: string[], depth: number): void {
     if (typeof node.name === 'string' && node.name.trim()) out.push(node.name.trim());
   }
   if (node['@graph']) collectOrgNames(node['@graph'], out, depth + 1);
+  if (node['mainEntity']) collectOrgNames(node['mainEntity'], out, depth + 1);
 }
 
 function collectJsonLdNodes(body: string): JsonLdNode[] {
@@ -631,4 +642,5 @@ function flattenJsonLd(data: unknown, out: JsonLdNode[], depth: number): void {
   const node = data as JsonLdNode;
   out.push(node);
   if (node['@graph']) flattenJsonLd(node['@graph'], out, depth + 1);
+  if (node['mainEntity']) flattenJsonLd(node['mainEntity'], out, depth + 1);
 }

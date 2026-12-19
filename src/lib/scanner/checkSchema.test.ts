@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkSchema, orgNamesFromPage } from './checkSchema';
+import { checkSchema, normaliseUrlLike, orgNamesFromPage } from './checkSchema';
 import type { PlatformFingerprint } from './platform';
 import type { SafeResponse } from './safeFetch';
 
@@ -316,6 +316,56 @@ describe('checkSchema organization prevalence rule (CREA-10)', () => {
     const result = check(pagesFrom([{ url: `${SITE}/anon/`, graph: [{ '@type': 'Organization' }] }]));
     expect(result.findings.find((f) => f.id === 'schema-no-entity')).toBeDefined();
   });
+
+  it('keeps a plain /about/ page carrying only the layout pair as boilerplate', () => {
+    const result = check(pagesFrom([{ url: `${SITE}/about/`, graph: SITE_PAIR }]));
+    const finding = result.findings.find((f) => f.id === 'schema-no-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.tag).toBe('opportunity');
+  });
+
+  it('reports a 5-page brochure site carrying only SITE_PAIR as boilerplate', () => {
+    const urls = ['/', '/services/', '/about/', '/contact/', '/blog/'];
+    const fixtures = urls.map((path) => ({
+      url: path === '/' ? `${SITE}/` : `${SITE}${path}`,
+      graph: SITE_PAIR,
+    }));
+    expect(fixtures).toHaveLength(5);
+    const result = check(pagesFrom(fixtures));
+    const finding = result.findings.find((f) => f.id === 'schema-no-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.tag).toBe('opportunity');
+    expect(result.findings.find((f) => f.id === 'schema-good')).toBeUndefined();
+  });
+
+  it('normalizes trailing-slash variants across a 9-page split 4/5 site', () => {
+    const slashOrg = { ...ORG, '@id': `${SITE}/#organization` };
+    const noSlashOrg = { ...ORG, '@id': `${SITE}#organization` };
+    const fixtures = [
+      ...Array.from({ length: 4 }, (_, i) => ({
+        url: `${SITE}/a-${i}/`,
+        graph: [slashOrg],
+      })),
+      ...Array.from({ length: 5 }, (_, i) => ({
+        url: `${SITE}/b-${i}/`,
+        graph: [noSlashOrg],
+      })),
+    ];
+    const result = check(pagesFrom(fixtures));
+    const finding = result.findings.find((f) => f.id === 'schema-no-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.tag).toBe('opportunity');
+    expect(result.findings.find((f) => f.id === 'schema-good')).toBeUndefined();
+  });
+
+  it('normalizes URL-shaped signatures', () => {
+    expect(normaliseUrlLike('https://example.com#org')).toBe('https://example.com#org');
+    expect(normaliseUrlLike('https://example.com/#org')).toBe('https://example.com#org');
+    expect(normaliseUrlLike('HTTPS://Example.COM/Org/')).toBe('https://example.com/Org');
+    expect(normaliseUrlLike('https://example.com/org/')).toBe(
+      normaliseUrlLike('https://example.com/org')
+    );
+  });
 });
 
 describe('checkSchema single-page Organization behavior (CREA-10)', () => {
@@ -348,14 +398,13 @@ describe('checkSchema main-entity Organization (CREA-10)', () => {
       { '@type': 'WebPage', mainEntity: { ...enrichedOrg } },
       ORG,
     ],
-    ['enriched shared @id on the /about/ URL', null, enrichedOrg],
+    ['AboutPage with an enriched shared @id Organization', { '@type': 'AboutPage' }, enrichedOrg],
   ])(
     'counts the site-wide Organization as entity via %s',
     (_name, pageNode, orgNode) => {
       const aboutUrl = `${SITE}/about/`;
-      const graph = pageNode ? [orgNode, WEBSITE, pageNode] : [orgNode, WEBSITE];
       const fixtures = [
-        { url: aboutUrl, graph },
+        { url: aboutUrl, graph: [orgNode, WEBSITE, pageNode] },
         ...Array.from({ length: 9 }, (_, i) => pairOnly(`${SITE}/page-${i}/`)),
       ];
       const result = check(pagesFrom(fixtures));
@@ -365,6 +414,31 @@ describe('checkSchema main-entity Organization (CREA-10)', () => {
       expect(finding?.affectedUrls).not.toContain(aboutUrl);
     }
   );
+
+  it('matches mainEntity @id refs across trailing-slash variants', () => {
+    const aboutUrl = `${SITE}/about/`;
+    const slashOrg = { ...ORG, '@id': `${SITE}/#organization` };
+    const noSlashOrg = { ...ORG, '@id': `${SITE}#organization` };
+    const fixtures = [
+      {
+        url: aboutUrl,
+        graph: [
+          slashOrg,
+          WEBSITE,
+          { '@type': 'WebPage', mainEntity: { '@id': `${SITE}#organization` } },
+        ],
+      },
+      ...Array.from({ length: 8 }, (_, i) => ({
+        url: `${SITE}/page-${i}/`,
+        graph: [noSlashOrg],
+      })),
+    ];
+    const result = check(pagesFrom(fixtures));
+    const finding = result.findings.find((f) => f.id === 'schema-thin-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.title).toBe('Only 1 of 9 sampled pages carry entity schema');
+    expect(finding?.affectedUrls).not.toContain(aboutUrl);
+  });
 
   it('counts an inline mainEntity ItemList without a duplicate sibling node', () => {
     const result = check(
@@ -476,7 +550,33 @@ describe('checkSchema nested and microdata handling (CREA-10)', () => {
   });
 });
 
-describe('checkSchema LocalBusiness subtypes (CREA-10)', () => {
+describe('checkSchema mainEntity traversal and LocalBusiness subtypes (CREA-10)', () => {
+  it('validates an incomplete entity that exists only inline in WebPage.mainEntity', () => {
+    const result = check(
+      pagesFrom([
+        {
+          url: `${SITE}/inline/`,
+          graph: [{ '@type': 'WebPage', mainEntity: { '@type': 'Product' } }],
+        },
+      ])
+    );
+    const finding = result.findings.find((f) => f.id === 'schema-incomplete-entity');
+    expect(finding).toBeDefined();
+    expect(finding?.evidence?.quote).toBe('Product: missing name');
+  });
+
+  it('reads an Organization name that exists only inline in WebPage.mainEntity', () => {
+    const html =
+      '<script type="application/ld+json">' +
+      JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        mainEntity: { '@type': 'Organization', name: 'Inline Org' },
+      }) +
+      '</script>';
+    expect(orgNamesFromPage(html)).toContain('Inline Org');
+  });
+
   it('flags a BarOrPub missing its required name', () => {
     const result = check(
       pagesFrom([{ url: `${SITE}/venue/`, graph: [{ '@type': 'BarOrPub' }, WEBSITE] }])
