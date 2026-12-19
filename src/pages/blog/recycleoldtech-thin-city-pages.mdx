@@ -62,7 +62,7 @@ Google's [spam policies](https://developers.google.com/search/docs/essentials/sp
 
 The repeated text was only half the problem. Some of it looked like local information, and it was not.
 
-Every city page showed a recycling rate for that city. The script that filled it in picked a number at random between 15 and 45 percent. The "environmental impact" figures were the city's population multiplied by fixed amounts of recycled pounds and CO2 per person. Even the population came out of the same script. A visitor would read all of it as a fact about their town. None of it was.
+Every city page showed a recycling rate for that city. The script that filled it in picked a number at random between 15 and 45 percent. The "environmental impact" figures were the city's population multiplied by fixed amounts of recycled pounds and CO2 per person. A visitor would read all of it as a fact about their town. None of it was.
 
 All of that is gone. The rule we ended up with is simple: if a number on a city page doesn't come from a source we can link to, it doesn't get printed.
 
@@ -84,7 +84,7 @@ The decision that followed felt backwards. Instead of adding paragraphs to 1,850
 
 The rule is short. A page is thin if it lists one recycling center, or two and has no written description of the city. The 1,850 pages that match now carry a small tag in their header that Google reads as "don't index this page". You can check it yourself: open the Andalusia page, view the source and search for "googlebot". We left out 166 pages that had already earned search traffic.
 
-We used Google's own [googlebot tag](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) instead of the robots tag most sites use. The robots tag is read by every search engine. The googlebot tag is Google's alone. Google drops the page, while Bing, DuckDuckGo and Yahoo keep listing it. Those engines matter to this site, as I wrote in [why most of our search traffic comes from Bing, not Google](/blog/bing-not-google/).
+We used Google's own [googlebot tag](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag) instead of the robots tag most sites use. The robots tag is read by every search engine. The googlebot tag is Google's alone. Google drops the page, and the other engines ignore the tag, so Bing, DuckDuckGo and Yahoo can keep listing it. Those engines matter to this site, as I wrote in [why most of our search traffic comes from Bing, not Google](/blog/bing-not-google/).
 
 We also took the pages out of our [sitemap](https://www.recycleoldtech.com/sitemap-index.xml), which went from about 4,500 web addresses to about 2,650. Google's [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) is to list the pages you want indexed, and we were listing pages we didn't.
 
