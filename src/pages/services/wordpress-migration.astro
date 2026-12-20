@@ -1,0 +1,242 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { service, faqPage } from '../../lib/schema';
+
+const included = [
+  {
+    title: 'URL inventory & redirect map',
+    description: 'Every live URL is logged before anything moves. Changed paths get 301 redirects and old URLs keep working, so links and rankings do not fall off a cliff.'
+  },
+  {
+    title: 'Content, media & users',
+    description: 'Posts, pages, menus, forms, images, and user accounts are moved and spot-checked on staging before launch.'
+  },
+  {
+    title: 'SEO carryover',
+    description: 'Titles, meta descriptions, canonical tags, and structured data are rebuilt on the new site and checked against the old before the switch.'
+  },
+  {
+    title: 'Staging & launch',
+    description: 'The new site is built on a staging URL that stays out of search indexes until an agreed launch window, with the old site kept intact for rollback.'
+  },
+  {
+    title: 'Replatforms & rebuilds',
+    description: 'Onto WordPress from a legacy stack, off WordPress to Astro, or from one host to another (WP Engine, Kinsta, Pantheon, and others).'
+  },
+  {
+    title: 'Post-launch verification',
+    description: 'A crawl of the new site for 404s, redirect chains, mixed content, missing meta tags, and sitemap issues, fixed before we hand it back.'
+  }
+];
+
+const process = [
+  { label: 'Audit', title: 'Inventory', description: 'We list every URL, redirect, form, and integration on the current site and take a baseline scan of its metadata, schema, and headers.' },
+  { label: 'Plan', title: 'Scope', description: 'You get a written scope, price, and timeline before work starts, including which URLs change and which redirect where.' },
+  { label: 'Build', title: 'Staging', description: 'We migrate content and rebuild templates on staging, checking pages against the old site as we go. You can open it at any time.' },
+  { label: 'Launch', title: 'Verify', description: 'We cut over in an agreed window, check redirects and key pages, submit the new sitemap, and stay on hand to fix anything the crawl finds.' }
+];
+
+const faqs = [
+  {
+    question: 'What is a WordPress migration service?',
+    answer: 'We move an existing website onto WordPress, between WordPress hosts, or off WordPress onto another stack. The work covers content, media, templates, redirects, and a launch checklist so the site keeps its URLs and rankings.'
+  },
+  {
+    question: 'Will I lose my search rankings when I migrate?',
+    answer: 'Not if the URLs and redirects are handled properly. We inventory every live URL first, map 301 redirects for anything that changes, carry over titles, meta descriptions, and structured data, and crawl the new site after launch to catch problems early.'
+  },
+  {
+    question: 'How long does a WordPress migration take?',
+    answer: 'It depends on page count, custom functionality, and how much has to be rebuilt. We give you a timeline in the written quote after the URL audit rather than guessing before we have seen the site.'
+  },
+  {
+    question: 'Can you move my site between hosts without a redesign?',
+    answer: 'Yes. A host-to-host move on the same WordPress site is a smaller job than a rebuild. We stage the copy, test it, and cut over DNS at a time you choose.'
+  },
+  {
+    question: 'Do you migrate WooCommerce stores and custom plugins?',
+    answer: 'Yes. Products, orders, customer data, and payment settings are scoped into the migration, and custom plugins or integrations are reviewed before we quote.'
+  },
+  {
+    question: 'Can you move a site off WordPress?',
+    answer: 'Yes. We rebuild sites on Astro or other modern stacks when WordPress is no longer the right fit. The same URL and redirect work applies, and our own sites run on Astro.'
+  },
+  {
+    question: 'Do you work with agencies on white-label migrations?',
+    answer: 'Yes. We can run the migration under your agency name, sign your NDA, and stay invisible to your client. See white-label WordPress development for how that works.'
+  },
+  {
+    question: 'How is a WordPress migration priced?',
+    answer: 'Migrations are scoped per project and quoted in writing before work begins. A discovery and audit costs $500 to $750, and ongoing care plans start from $150 per month per site.'
+  }
+];
+---
+
+<Layout
+  title="WordPress Migration Service: Keep Your URLs and SEO"
+  description="WordPress migration service for businesses and agencies: move content, preserve URLs and rankings with 301 redirects, and relaunch without losing traffic."
+  schema={[
+    service({
+      name: 'WordPress Migration Service',
+      description:
+        'WordPress migration service for businesses and agencies: moving sites onto WordPress, ' +
+        'between hosts, or off WordPress while preserving content, URLs, redirects, and search rankings.',
+      url: Astro.url.href,
+      category: 'WordPress Migration',
+    }),
+    faqPage(faqs),
+  ]}
+>
+  <!-- Hero -->
+  <section class="section pt-24 relative">
+    <div class="container mx-auto">
+      <div class="max-w-3xl">
+        <p class="label-tech mb-6">WordPress Migration Service</p>
+        <h1 class="mb-6">WordPress <span class="plate-type">Migration</span> Service</h1>
+        <p class="text-xl text-paper-mute mb-8">
+          Move an existing site onto WordPress, between hosts, or off a legacy stack without losing content, URLs, or the search rankings you already earned.
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <a href="/scan/" class="btn-primary">Scan Your Site Before You Move</a>
+          <a href="/contact/" class="btn-secondary">Talk About a Migration</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="absolute top-0 right-0 w-full h-full -z-10">
+      <div class="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-ink-hot/10 to-transparent opacity-30"></div>
+    </div>
+  </section>
+
+  <!-- Why migrations go wrong -->
+  <section class="py-16 bg-base-200">
+    <div class="container mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <p class="label-tech mb-4">Why Migrations Go Wrong</p>
+          <h2 class="mb-6">The Move Is Easy. The <span class="plate-type">Details</span> Are Not.</h2>
+          <p class="text-paper-mute mb-4">
+            Most migrations fail quietly. A page loads, but the old URL now returns a 404. A title tag gets dropped. A form stops sending email. Search traffic slides for weeks before anyone notices.
+          </p>
+          <p class="text-paper-mute mb-4">
+            We treat the migration as an SEO and content job as much as a technical one. Every URL is accounted for, every template is checked against the live site, and the redirects are verified after the switch, not assumed.
+          </p>
+          <p class="text-paper-mute">
+            Start with the free AI Readiness Scan on the current site. It records the baseline of headers, structured data, and metadata you will want the new site to match or beat.
+          </p>
+        </div>
+
+        <div class="p-8 border border-ink-hot/20 bg-base-100">
+          <h3 class="text-xl font-bold mb-6">Risks We Handle</h3>
+          <ul class="space-y-4">
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-acid mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">Old URLs breaking without redirects</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-hot mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">Lost titles, meta descriptions, and structured data</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-hot mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">Content, media, or form entries left behind</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-cold mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">Search engines crawling a half-built staging site</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-acid mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">No rollback plan if launch day goes sideways</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- What's included -->
+  <section class="py-16">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">What's Included</p>
+        <h2 class="mb-6">Migration, <span class="plate-type">Covered</span></h2>
+        <p class="text-paper-mute">The checklist we run on every move, whether it is a host change or a full rebuild.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {included.map(item => (
+          <div class="card">
+            <h3 class="text-xl font-bold mb-3">{item.title}</h3>
+            <p class="text-paper-mute">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Process -->
+  <section class="section bg-base-200">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">Process</p>
+        <h2 class="mb-6">How a <span class="plate-type">Migration</span> Runs</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        {process.map(item => (
+          <div class="card">
+            <p class="label-tech mb-3">{item.label}</p>
+            <h3 class="text-xl font-bold mb-3">{item.title}</h3>
+            <p class="text-paper-mute">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="py-16">
+    <div class="container mx-auto">
+      <div class="max-w-2xl mx-auto text-center border border-ink-hot/20 bg-base-100 p-8">
+        <h3 class="text-xl font-bold mb-3">Pricing model</h3>
+        <p class="text-paper-mute mb-6">Migrations are scoped per project and quoted in writing before work begins. A discovery and audit costs $500 to $750, and ongoing care plans start from $150 per month per site.</p>
+        <a href="/contact/" class="btn-primary">Get a Written Quote</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="py-16 bg-base-200">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">FAQ</p>
+        <h2 class="mb-6">Questions About <span class="plate-type">Migrations</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {faqs.map(item => (
+          <div class="card">
+            <h3 class="text-xl font-bold mb-3">{item.question}</h3>
+            <p class="text-paper-mute">{item.answer}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="py-24 relative overflow-hidden">
+    <div class="container mx-auto relative z-10">
+      <div class="max-w-3xl mx-auto text-center">
+        <h2 class="mb-6">Check the Site <span class="plate-type">Before You Move It</span></h2>
+        <p class="text-paper-mute text-lg mb-8">Run the free AI Readiness Scan on your current site to see what needs to carry over. No signup, no sales call. Tell us where it is going and we will quote the move in writing.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="/scan/" class="btn-primary">Scan Your Site Free</a>
+          <a href="/contact/" class="btn-secondary">Talk About a Migration</a>
+          <a href="/services/white-label-wordpress-development/" class="btn-secondary">White-Label WordPress Development</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

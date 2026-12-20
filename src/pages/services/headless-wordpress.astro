@@ -1,0 +1,286 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { service, faqPage } from '../../lib/schema';
+
+const included = [
+  {
+    title: 'Content modeling in WordPress',
+    description: 'Custom post types, fields, and taxonomies shaped around the content editors actually write, so the admin stays familiar and does not turn into a pile of shortcodes.'
+  },
+  {
+    title: 'Astro, Next.js & Nuxt frontends',
+    description: 'A fast frontend in the framework that fits the project, pulling content from the WordPress REST API or GraphQL and shipping static pages where it can.'
+  },
+  {
+    title: 'Editor previews & workflow',
+    description: 'Draft previews wired to the live frontend so editors can check a post before publishing, plus clear publishing rules for what stays in WordPress and what lives in code.'
+  },
+  {
+    title: 'SEO, metadata & redirects',
+    description: 'Titles, meta descriptions, canonicals, structured data, sitemaps, and redirects handled on the frontend, because a headless WordPress install leaves them behind.'
+  },
+  {
+    title: 'Hosting & performance',
+    description: 'Static and edge hosting (Vercel and others), image optimization, caching, and security headers configured for the frontend, with WordPress secured separately as the content backend.'
+  },
+  {
+    title: 'Migration from a themed site',
+    description: 'Moving an existing WordPress site to headless without losing content, URLs, or search rankings, using the same URL inventory and redirect work we do on every migration.'
+  }
+];
+
+const process = [
+  { label: 'Scope', title: 'Decide if headless fits', description: 'We look at the content model, the editing workflow, and the performance goals, and tell you plainly if a custom WordPress theme is the better call.' },
+  { label: 'Model', title: 'Shape the content', description: 'We map post types, fields, and templates, then set up WordPress as the backend with only the admin side left for editors.' },
+  { label: 'Build', title: 'Frontend & previews', description: 'We build the frontend in Astro, Next.js, or Nuxt, wire previews, and move metadata, schema, and redirects onto the new side.' },
+  { label: 'Launch', title: 'Cut over & check', description: 'We stage the new frontend, check URLs and redirects, swap the live site, and submit the sitemap the same way we do on any migration.' }
+];
+
+const ownSites = [
+  {
+    title: 'RecycleOldTech.com',
+    description: 'A certified electronics recycling directory on Astro and Supabase with 4,561 pages in the sitemap, 85 top-ten rankings and 10,000+ monthly visitors.',
+    href: '/work/recycleoldtech/'
+  },
+  {
+    title: 'HomeWaterPure',
+    description: 'A water softener and filter guide on Astro and Neon Postgres where every product cites the source of its specs and the sizing calculator shows its arithmetic.',
+    href: '/work/homewaterpure/'
+  },
+  {
+    title: 'Invoice for Trades',
+    description: 'A free invoice generator on Astro and Svelte 5 with 27 trade landing pages and PDFs generated in the browser.',
+    href: '/work/invoice-for-trades/'
+  },
+  {
+    title: 'Home Power Ready',
+    description: 'A standby generator and battery backup directory on Astro 7 and Neon Postgres, with 134 static pages generated from a product catalog.',
+    href: '/work/home-power-ready/'
+  }
+];
+
+const faqs = [
+  {
+    question: 'What is headless WordPress?',
+    answer: 'Headless WordPress keeps the WordPress admin for writing and managing content, but the public website is rendered by a separate frontend such as Astro, Next.js, or Nuxt. The frontend requests content from WordPress and visitors never load a WordPress theme.'
+  },
+  {
+    question: 'When is headless WordPress worth it?',
+    answer: 'It is worth it when page speed and Core Web Vitals matter, when the design goes beyond what a page builder can do, when one content source needs to feed more than one frontend, or when you want a smaller security surface on the public site. It also makes sense when a rebuild is happening anyway.'
+  },
+  {
+    question: 'When is headless WordPress not worth it?',
+    answer: 'For a small brochure site, a clean custom WordPress theme is usually faster to ship and cheaper to maintain. Headless is also a poor fit if editors depend on page-builder plugins that only work inside the theme, or if nobody is available to look after two systems instead of one.'
+  },
+  {
+    question: 'Will editors still use the WordPress admin?',
+    answer: 'Yes. Editors keep the same WordPress dashboard for posts, pages, media, and users. We usually trim the admin so only the fields and menus that feed the frontend are visible.'
+  },
+  {
+    question: 'Which frontend frameworks do you use for headless WordPress?',
+    answer: 'Astro, Next.js, and Nuxt. Astro is our default for content sites and directories because it ships little or no JavaScript by default and works well with static hosts.'
+  },
+  {
+    question: 'Do you have headless WordPress work you can show?',
+    answer: 'Our own sites run on Astro rather than headless WordPress, so the frontend work is the same kind of build. We do not publish client case studies without permission, and our WordPress client work includes custom themes and API integrations. You can see the Astro sites we run and own in the work section.'
+  },
+  {
+    question: 'How is a headless WordPress build priced?',
+    answer: 'Headless builds are scoped per project and quoted in writing before work starts. Ongoing care plans for WordPress sites start from $150 per month per site.'
+  }
+];
+---
+
+<Layout
+  title="Headless WordPress Development with Astro, Next.js, Nuxt"
+  description="Headless WordPress development: WordPress as the content backend with a fast Astro, Next.js, or Nuxt frontend. Honest advice on when headless is worth it."
+  schema={[
+    service({
+      name: 'Headless WordPress Development',
+      description:
+        'Headless WordPress development: WordPress as the content backend with an Astro, ' +
+        'Next.js, or Nuxt frontend for speed, design freedom, and search performance.',
+      url: Astro.url.href,
+      category: 'Headless WordPress Development',
+    }),
+    faqPage(faqs),
+  ]}
+>
+  <!-- Hero -->
+  <section class="section pt-24 relative">
+    <div class="container mx-auto">
+      <div class="max-w-3xl">
+        <p class="label-tech mb-6">Headless WordPress</p>
+        <h1 class="mb-6">Headless <span class="plate-type">WordPress</span> Development</h1>
+        <p class="text-xl text-paper-mute mb-8">
+          WordPress as the content backend, with a fast Astro, Next.js, or Nuxt frontend in front of it. Editors keep the admin they know, and visitors get pages that load like a static site.
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <a href="/scan/" class="btn-primary">Scan Your Site Free</a>
+          <a href="/contact/" class="btn-secondary">Talk About a Headless Build</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="absolute top-0 right-0 w-full h-full -z-10">
+      <div class="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-ink-hot/10 to-transparent opacity-30"></div>
+    </div>
+  </section>
+
+  <!-- When headless is worth it -->
+  <section class="py-16 bg-base-200">
+    <div class="container mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <p class="label-tech mb-4">Is Headless Worth It?</p>
+          <h2 class="mb-6">Worth It When <span class="plate-type">Speed and Design Matter</span></h2>
+          <p class="text-paper-mute mb-4">
+            Headless WordPress is worth it when the public site needs to be fast and the design should not be boxed in by a theme. A static or edge-rendered frontend ships little JavaScript, which helps Core Web Vitals, and the frontend can be anything the brief calls for.
+          </p>
+          <p class="text-paper-mute mb-4">
+            It also helps when one content source feeds more than one frontend, when the public site needs tighter security headers than a themed WordPress install usually offers, or when a rebuild is happening anyway and the content model is already clear.
+          </p>
+          <p class="text-paper-mute">
+            It is not worth it for every site. A small brochure site is usually better served by a clean custom WordPress theme, and a team that depends on page-builder plugins will lose them in a headless move. We will tell you plainly which side of that line your project sits on.
+          </p>
+        </div>
+
+        <div class="p-8 border border-ink-hot/20 bg-base-100">
+          <h3 class="text-xl font-bold mb-6">Choose Headless When</h3>
+          <ul class="space-y-4">
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-acid mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">Page speed and Core Web Vitals are a priority</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-hot mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">The design goes beyond what a theme or page builder can do</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-hot mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">One content source needs to feed more than one frontend</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-cold mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">Editors already know WordPress and want to keep it</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-acid mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">You are rebuilding anyway and want the frontend decoupled</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- What's included -->
+  <section class="py-16">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">What's Included</p>
+        <h2 class="mb-6">The Whole <span class="plate-type">Stack</span>, Covered</h2>
+        <p class="text-paper-mute">What a headless WordPress build involves, on both sides of the API.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {included.map(item => (
+          <div class="card">
+            <h3 class="text-xl font-bold mb-3">{item.title}</h3>
+            <p class="text-paper-mute">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Process -->
+  <section class="section bg-base-200">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">Process</p>
+        <h2 class="mb-6">How a <span class="plate-type">Headless Build</span> Runs</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        {process.map(item => (
+          <div class="card">
+            <p class="label-tech mb-3">{item.label}</p>
+            <h3 class="text-xl font-bold mb-3">{item.title}</h3>
+            <p class="text-paper-mute">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Our own Astro sites -->
+  <section class="py-16">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">Astro Experience</p>
+        <h2 class="mb-6">Our Own Sites, <span class="plate-type">Built on Astro</span></h2>
+        <p class="text-paper-mute mb-4">
+          These are sites we own and run, not headless WordPress installs. They are the same frontend work a headless build calls for: content modeled in a backend, pages rendered by Astro, and metadata, structured data, and redirects handled properly before launch.
+        </p>
+        <p class="text-paper-mute">Each one has a case study with the stack and the details.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {ownSites.map(site => (
+          <div class="card">
+            <h3 class="text-xl font-bold mb-3">{site.title}</h3>
+            <p class="text-paper-mute mb-4">{site.description}</p>
+            <a href={site.href} class="text-ink-hot hover:underline">Read the case study</a>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="py-16 bg-base-200">
+    <div class="container mx-auto">
+      <div class="max-w-2xl mx-auto text-center border border-ink-hot/20 bg-base-100 p-8">
+        <h3 class="text-xl font-bold mb-3">Pricing model</h3>
+        <p class="text-paper-mute mb-6">Headless builds are scoped per project and quoted in writing before work begins. Ongoing care plans for WordPress sites start from $150 per month per site.</p>
+        <a href="/contact/" class="btn-primary">Get a Written Quote</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="py-16">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">FAQ</p>
+        <h2 class="mb-6">Questions About <span class="plate-type">Headless WordPress</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {faqs.map(item => (
+          <div class="card">
+            <h3 class="text-xl font-bold mb-3">{item.question}</h3>
+            <p class="text-paper-mute">{item.answer}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="py-24 relative overflow-hidden">
+    <div class="container mx-auto relative z-10">
+      <div class="max-w-3xl mx-auto text-center">
+        <h2 class="mb-6">See If <span class="plate-type">Headless</span> Fits Your Site</h2>
+        <p class="text-paper-mute text-lg mb-8">Run the free AI Readiness Scan on your current site first. If the findings point to speed, metadata, or crawler issues, a headless rebuild may be the fix. If a custom theme is the better call, we will say so.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="/scan/" class="btn-primary">Scan Your Site Free</a>
+          <a href="/contact/" class="btn-secondary">Talk About a Headless Build</a>
+          <a href="/services/wordpress/" class="btn-secondary">WordPress Development</a>
+          <a href="/services/wordpress-migration/" class="btn-secondary">WordPress Migration</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

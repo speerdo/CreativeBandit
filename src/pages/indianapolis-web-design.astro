@@ -1,0 +1,239 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { localBusiness, service, faqPage } from '../lib/schema';
+
+const included = [
+  {
+    title: 'Website design',
+    description: 'Brand and UI design led by Katlyn, from page layouts and design systems to motion that gives a site its own look instead of a recycled template.'
+  },
+  {
+    title: 'WordPress development',
+    description: 'Custom themes and plugin work, built so the people updating the site do not need a developer every time they add a page.'
+  },
+  {
+    title: 'Astro & headless builds',
+    description: 'Fast static or headless sites when speed, Core Web Vitals, or a custom frontend matter, with WordPress or another backend for content.'
+  },
+  {
+    title: 'E-commerce',
+    description: 'WooCommerce and Shopify storefronts with payments, inventory, and email wired in and tested before launch.'
+  },
+  {
+    title: 'AI automation & integrations',
+    description: 'Chatbots, workflow automation, and API integrations that cut repetitive work, from CRM and email connections to AI-assisted intake.'
+  },
+  {
+    title: 'Care plans & security monitoring',
+    description: 'Updates, backups, uptime monitoring, security header audits, and small edits after launch, starting from $150 per month per site.'
+  }
+];
+
+const process = [
+  { label: 'Discovery', title: 'Discovery & Strategy', description: 'We start by understanding your business goals, target audience, and where the manual bottlenecks are, then map out a concrete plan.' },
+  { label: 'Build', title: 'Design & Development', description: 'Katlyn handles the visual and motion work while Adam builds the site with modern, well-tested tools.' },
+  { label: 'Test', title: 'Testing & Optimization', description: 'We test every part of the build and optimize for performance, usability, and conversion across all devices.' },
+  { label: 'Launch', title: 'Launch & Growth', description: 'We support your launch and keep optimizing so the work keeps paying off as the business grows.' }
+];
+
+const faqs = [
+  {
+    question: 'What does web design in Indianapolis cost?',
+    answer: 'Every project is scoped individually and quoted in writing. A discovery and audit costs $500 to $750, a scoped automation project from $2,500 to $5,000, and a full application from $10k and up. Ongoing care plans start from $150 per month per site.'
+  },
+  {
+    question: 'Do you only work with clients in Indianapolis?',
+    answer: 'No. We are based in Indianapolis, Indiana, and work with businesses and agencies across the United States. Our workflow is remote-first, with clear communication and flexible scheduling.'
+  },
+  {
+    question: 'Where are you located?',
+    answer: 'We are a two-person studio in Indianapolis, Indiana. You can reach us at (317) 660-5295 or hello@creativebandit.studio.'
+  },
+  {
+    question: 'Who does the work?',
+    answer: 'Adam Speer leads full-stack development and AI automation, with more than eight years building production applications for Fortune 500 companies and startups. Katlyn leads design and motion, with more than ten years of brand, UI, and motion work.'
+  },
+  {
+    question: 'What platforms do you build on?',
+    answer: 'We build custom WordPress themes, headless WordPress sites, and fast sites on Astro, Next.js, and Nuxt. For stores we work with WooCommerce, Shopify, and Stripe. We pick the stack around the problem and the team who has to maintain it after handover.'
+  },
+  {
+    question: 'What happens after launch?',
+    answer: 'You can hand the site off with documentation and full ownership, or keep us on a care plan for updates, backups, security monitoring, and small edits from $150 per month per site.'
+  }
+];
+---
+
+<Layout
+  title="Indianapolis Web Design and Development"
+  description="Indianapolis web design and development from a two-person studio in Indianapolis: custom WordPress, Astro, and headless sites built for speed and search."
+  schema={[
+    localBusiness(Astro.url.href),
+    service({
+      name: 'Web Design in Indianapolis',
+      description:
+        'Web design and development in Indianapolis: custom websites, WordPress and headless builds, ' +
+        'e-commerce, AI automation, and care plans from a two-person studio in Indianapolis, Indiana.',
+      url: Astro.url.href,
+      category: 'Web Design',
+    }),
+    faqPage(faqs),
+  ]}
+>
+  <!-- Hero -->
+  <section class="section pt-24 relative">
+    <div class="container mx-auto">
+      <div class="max-w-3xl">
+        <p class="label-tech mb-6">Indianapolis Web Design Studio</p>
+        <h1 class="mb-6">Indianapolis <span class="plate-type">Web Design</span></h1>
+        <p class="text-xl text-paper-mute mb-8">
+          A two-person studio in Indianapolis, Indiana. Adam builds the site and the automation behind it, Katlyn leads the design and motion, and you talk to both of us directly.
+        </p>
+        <div class="flex flex-wrap gap-4">
+          <a href="/contact/" class="btn-primary">Book a Free Call</a>
+          <a href="/scan/" class="btn-secondary">Run the Free AI Readiness Scan</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="absolute top-0 right-0 w-full h-full -z-10">
+      <div class="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-ink-hot/10 to-transparent opacity-30"></div>
+    </div>
+  </section>
+
+  <!-- Why us -->
+  <section class="py-16 bg-base-200">
+    <div class="container mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div>
+          <p class="label-tech mb-4">A Local Studio, Remote-First</p>
+          <h2 class="mb-6">Based in <span class="plate-type">Indianapolis</span>, Working Nationwide</h2>
+          <p class="text-paper-mute mb-4">
+            We are a small studio based in Indianapolis, Indiana, working with businesses and agencies across the United States. You get the person who designs and the person who builds, not an account manager relaying messages between them.
+          </p>
+          <p class="text-paper-mute mb-4">
+            We build sites that load fast, read clearly to search engines and AI assistants, and stay easy to edit after launch. That covers custom WordPress, headless builds, and fast static sites on Astro.
+          </p>
+          <p class="text-paper-mute">
+            Not sure what state your current site is in? Run the free AI Readiness Scan first. It checks security headers, structured data, and the fundamentals in under a minute, with no signup.
+          </p>
+        </div>
+
+        <div class="p-8 border border-ink-hot/20 bg-base-100">
+          <h3 class="text-xl font-bold mb-6">What You Get</h3>
+          <ul class="space-y-4">
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-acid mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">Direct access to the developer and designer doing the work</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-hot mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">A written scope, price, and timeline before work starts</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-hot mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">Sites built for speed, search, and AI crawlers</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-cold mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">You own the code, content, and credentials at handover</span>
+            </li>
+            <li class="flex items-start">
+              <span class="w-2 h-2 bg-ink-acid mt-2 mr-3 flex-shrink-0"></span>
+              <span class="text-paper-mute">Optional care plans from $150 per month per site</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- What we do -->
+  <section class="py-16">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">What We Do</p>
+        <h2 class="mb-6">Design and <span class="plate-type">Development</span> Under One Roof</h2>
+        <p class="text-paper-mute">The work local businesses and agencies come to us for.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {included.map(item => (
+          <div class="card">
+            <h3 class="text-xl font-bold mb-3">{item.title}</h3>
+            <p class="text-paper-mute">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Process -->
+  <section class="section bg-base-200">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">Process</p>
+        <h2 class="mb-6">How a <span class="plate-type">Project</span> Runs</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        {process.map(item => (
+          <div class="card">
+            <p class="label-tech mb-3">{item.label}</p>
+            <h3 class="text-xl font-bold mb-3">{item.title}</h3>
+            <p class="text-paper-mute">{item.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="py-16">
+    <div class="container mx-auto">
+      <div class="max-w-2xl mx-auto text-center border border-ink-hot/20 bg-base-100 p-8">
+        <h3 class="text-xl font-bold mb-3">Pricing model</h3>
+        <p class="text-paper-mute mb-6">Every project is scoped individually and quoted in writing. Discovery and audit costs $500 to $750, and ongoing care plans start from $150 per month per site. See the services page for typical project ranges.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="/contact/" class="btn-primary">Book a Free Call</a>
+          <a href="/services/#pricing" class="btn-secondary">See Project Ranges</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="py-16 bg-base-200">
+    <div class="container mx-auto">
+      <div class="max-w-3xl mb-16">
+        <p class="label-tech mb-4">FAQ</p>
+        <h2 class="mb-6">Questions Local Businesses <span class="plate-type">Ask</span></h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {faqs.map(item => (
+          <div class="card">
+            <h3 class="text-xl font-bold mb-3">{item.question}</h3>
+            <p class="text-paper-mute">{item.answer}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="py-24 relative overflow-hidden">
+    <div class="container mx-auto relative z-10">
+      <div class="max-w-3xl mx-auto text-center">
+        <h2 class="mb-6">Start With a <span class="plate-type">Free Call</span></h2>
+        <p class="text-paper-mute text-lg mb-8">Tell us about your project and we will walk through what it needs. Or point the free scan at your current site first and bring the findings to the call.</p>
+        <div class="flex flex-wrap justify-center gap-4">
+          <a href="/contact/" class="btn-primary">Book a Free Call</a>
+          <a href="/scan/" class="btn-secondary">Run the Free AI Readiness Scan</a>
+          <a href="/services/wordpress/" class="btn-secondary">WordPress Development</a>
+          <a href="/work/" class="btn-secondary">See Our Work</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
